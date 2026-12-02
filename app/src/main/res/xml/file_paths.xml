@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="shared_quotes" path="quotes/" />
+    <cache-path name="shared_previews" path="quote_pdfs/" />
     <cache-path name="captured_media" path="captures/" />
     <files-path name="internal_files" path="." />
 </paths>

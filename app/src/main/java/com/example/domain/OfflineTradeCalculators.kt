@@ -354,15 +354,31 @@ object OfflineTradeCalculators {
                     (item.quantity * ratio).roundToInt().toDouble().coerceAtLeast(1.0)
                 }
                 item.category == "LABOR" -> {
-                    val blendedRatio = (wallRatio + perimRatio) / 2.0
-                    ((item.quantity * blendedRatio * 2.0).roundToInt() / 2.0).coerceAtLeast(0.5)
+                    val laborRatio = when {
+                        sku.contains("FLR") || sku.contains("CEIL") -> floorRatio
+                        sku.contains("TRIM") -> perimRatio
+                        else -> (wallRatio + perimRatio) / 2.0
+                    }
+                    ((item.quantity * laborRatio * 2.0).roundToInt() / 2.0).coerceAtLeast(0.5)
                 }
                 else -> item.quantity // Keep discrete kits, sets, rolls, and flat disposal fees stable
             }
             item.copy(quantity = newQty)
         }
 
+        val updatedSummary = if (quote.aiInspectionSummary.startsWith("Room: ")) {
+            val tierLabel = runCatching { MaterialQualityTier.valueOf(quote.materialTier).label }
+                .getOrDefault(quote.materialTier)
+            "Room: ${newLengthFt}' × ${newWidthFt}' (${newCeilingFt}' ceiling) • " +
+                "${tempUpdated.netPaintableWallSqFt} net wall sq ft • ${tempUpdated.ceilingSqFt} floor/ceiling sq ft • " +
+                "${tempUpdated.perimeterLinearFt} LF perimeter. " +
+                "Calculated with $tierLabel tier materials and $${quote.hourlyLaborRate.toInt()}/hr labor rate."
+        } else {
+            quote.aiInspectionSummary
+        }
+
         return tempUpdated.copy(
+            aiInspectionSummary = updatedSummary,
             lineItemsJson = QuoteEntity.encodeLineItems(rescaledItems)
         )
     }

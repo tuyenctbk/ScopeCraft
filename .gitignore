@@ -1,18 +1,52 @@
+# Gradle & Kotlin
+.gradle/
+.kotlin/
+/build/
+**/build/
+*.hprof
+
+# Android Studio / IntelliJ IDE
 *.iml
-.gradle
-.kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+.idea/caches/
+.idea/libraries/
+.idea/modules.xml
+.idea/workspace.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+.idea/deploymentTargetSelector.xml
+.idea/gradle.xml
+.idea/misc.xml
+.idea/shelf/
+
+# Local SDK, secrets, environment & signing keystores
 local.properties
 .env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pem
 debug.keystore
+google-services.json
+
+# Native & Android build outputs
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+*.log
+hs_err_pid*
+replay_pid*
+output-metadata.json
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~

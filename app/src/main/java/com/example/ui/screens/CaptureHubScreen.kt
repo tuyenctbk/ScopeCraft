@@ -8,11 +8,25 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -153,6 +167,29 @@ fun CaptureHubScreen(
     var expandClientInfo by remember { mutableStateOf(false) }
     var voiceStatusHint by remember { mutableStateOf<String?>(null) }
 
+    val statusPulseTransition = rememberInfiniteTransition(label = "hero_status_pulse")
+    val statusDotScale by statusPulseTransition.animateFloat(
+        initialValue = 0.85f,
+        targetValue = 1.25f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "status_dot_scale"
+    )
+
+    val hasSyncBanner = pendingWalkthroughs.isNotEmpty() || backgroundSyncState.isRunning
+    val hasSoftNudge = !profile.simulateOfflineDeadZone && (quota.isNearSoftLimit || quota.ecoLiteMode)
+    val hasAiStatusBanner = aiState is AiGenerationState.Loading ||
+        aiState is AiGenerationState.QuotaRecovery ||
+        aiState is AiGenerationState.Error
+    val dimensionsCardIndex = 1 +
+        (if (showDonationBanner) 1 else 0) +
+        (if (hasSyncBanner) 1 else 0) +
+        (if (hasSoftNudge) 1 else 0) +
+        (if (hasAiStatusBanner) 1 else 0) +
+        2 // Capture buttons + Presets strip
+
     // Play Policy Compliant Zero-Permission Android Photo Picker
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -281,6 +318,7 @@ fun CaptureHubScreen(
                                         Box(
                                             modifier = Modifier
                                                 .size(7.dp)
+                                                .scale(if (profile.simulateOfflineDeadZone) 1f else statusDotScale)
                                                 .clip(CircleShape)
                                                 .background(
                                                     if (profile.simulateOfflineDeadZone) Color.White else Color(0xFF10B981)
@@ -520,7 +558,7 @@ fun CaptureHubScreen(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 viewModel.updateCaptureTier(CaptureTier.OFFLINE_CALCULATOR)
-                                scope.launch { listState.animateScrollToItem(index = 4) }
+                                scope.launch { listState.animateScrollToItem(index = dimensionsCardIndex) }
                             },
                             modifier = Modifier.weight(1f)
                         )
@@ -529,7 +567,10 @@ fun CaptureHubScreen(
                     // Compact Media & Voice Utility Strip
                     Card(
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -538,7 +579,7 @@ fun CaptureHubScreen(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 OutlinedButton(
                                     onClick = {
@@ -547,32 +588,48 @@ fun CaptureHubScreen(
                                         )
                                     },
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .weight(0.92f)
                                         .height(48.dp)
                                         .testTag("pick_gallery_photo_button"),
-                                    contentPadding = PaddingValues(horizontal = 8.dp)
+                                    contentPadding = PaddingValues(horizontal = 6.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.onSurface
+                                    )
                                 ) {
-                                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(15.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(stringResource(R.string.btn_photos), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        text = stringResource(R.string.btn_photos),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
 
                                 OutlinedButton(
                                     onClick = { showArMeasureDialog = true },
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .weight(1.04f)
                                         .height(48.dp)
                                         .testTag("open_ar_measure_button"),
-                                    contentPadding = PaddingValues(horizontal = 8.dp)
+                                    contentPadding = PaddingValues(horizontal = 6.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.onSurface
+                                    )
                                 ) {
                                     Icon(
                                         Icons.Default.Straighten,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(15.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(stringResource(R.string.btn_ar_measure), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        text = stringResource(R.string.btn_ar_measure),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
 
                                 OutlinedButton(
@@ -589,19 +646,27 @@ fun CaptureHubScreen(
                                         }
                                     },
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .weight(1.04f)
                                         .height(48.dp)
                                         .testTag("record_voice_memo_button"),
-                                    contentPadding = PaddingValues(horizontal = 8.dp)
+                                    contentPadding = PaddingValues(horizontal = 6.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.onSurface
+                                    )
                                 ) {
                                     Icon(
                                         Icons.Default.Mic,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(15.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(stringResource(R.string.btn_voice_memo), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        text = stringResource(R.string.btn_voice_memo),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
 
@@ -728,7 +793,10 @@ fun CaptureHubScreen(
             item {
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -851,7 +919,10 @@ fun CaptureHubScreen(
             item {
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -911,8 +982,13 @@ fun CaptureHubScreen(
             item {
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    modifier = Modifier.fillMaxWidth()
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(
@@ -1071,9 +1147,13 @@ fun CaptureHubScreen(
                     Card(
                         onClick = { viewModel.selectQuoteForEditing(quote) },
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .animateItem()
                             .testTag("saved_quote_card_${quote.id}")
                     ) {
                         Column(
@@ -1168,28 +1248,49 @@ private fun CaptureActionTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val containerColor = when {
-        selected && accentPrimary -> MaterialTheme.colorScheme.primary
-        selected -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val contentColor = when {
-        selected && accentPrimary -> MaterialTheme.colorScheme.onPrimary
-        selected -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-    val borderColor = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
-    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.95f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "capture_tile_scale"
+    )
+    val containerColor by animateColorAsState(
+        targetValue = when {
+            selected && accentPrimary -> MaterialTheme.colorScheme.primary
+            selected -> MaterialTheme.colorScheme.primaryContainer
+            else -> MaterialTheme.colorScheme.surfaceVariant
+        },
+        animationSpec = tween(200),
+        label = "capture_tile_bg"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = when {
+            selected && accentPrimary -> MaterialTheme.colorScheme.onPrimary
+            selected -> MaterialTheme.colorScheme.onPrimaryContainer
+            else -> MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = tween(200),
+        label = "capture_tile_fg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+        },
+        animationSpec = tween(200),
+        label = "capture_tile_border"
+    )
 
     Card(
         onClick = onClick,
+        interactionSource = interactionSource,
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         modifier = modifier
             .height(92.dp)
+            .scale(pressScale)
             .border(if (selected) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(16.dp))
             .semantics(mergeDescendants = true) {}
             .testTag(testTag)

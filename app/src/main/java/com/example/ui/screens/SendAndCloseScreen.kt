@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -111,7 +116,7 @@ fun SendAndCloseScreen(
     val dateFormatted = remember(quote.updatedAt) {
         SimpleDateFormat("MMM dd, yyyy", Locale.US).format(Date(quote.updatedAt))
     }
-    var pdfStatusText by remember { mutableStateOf<String?>(null) }
+    var pdfStatusText by remember(quote.id) { mutableStateOf<String?>(null) }
     var completedTaskThisVisit by remember(quote.id) { mutableStateOf(false) }
     var postTaskSupportDismissed by remember(quote.id) { mutableStateOf(false) }
     val previewState by viewModel.finishPreviewState.collectAsStateWithLifecycle()
@@ -145,7 +150,7 @@ fun SendAndCloseScreen(
                                 }
                             )
                             if (file != null) {
-                                viewModel.markActiveQuoteStatus(QuoteStatus.SENT)
+                                viewModel.markActiveQuoteStatus(QuoteStatus.SENT, showToast = false)
                                 viewModel.logEngagementEvent(AppEventType.QUOTE_EXPORTED_PDF, file.name)
                                 completedTaskThisVisit = true
                                 pdfStatusText = context.getString(R.string.msg_pdf_saved_format, file.name)
@@ -178,7 +183,7 @@ fun SendAndCloseScreen(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 val smsOpened = QuotePdfExporter.launchSmsIntent(context, quote, profile)
-                                viewModel.markActiveQuoteStatus(QuoteStatus.SENT)
+                                viewModel.markActiveQuoteStatus(QuoteStatus.SENT, showToast = false)
                                 viewModel.logEngagementEvent(AppEventType.QUOTE_SENT_SMS, "opened=$smsOpened")
                                 completedTaskThisVisit = true
                                 onShowSnackbar(
@@ -271,7 +276,10 @@ fun SendAndCloseScreen(
             item {
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -300,31 +308,37 @@ fun SendAndCloseScreen(
                             }
                         }
 
-                        if (statusEnum != QuoteStatus.APPROVED) {
-                            Button(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    viewModel.markActiveQuoteStatus(QuoteStatus.APPROVED)
-                                    completedTaskThisVisit = true
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.tertiary,
-                                    contentColor = MaterialTheme.colorScheme.onTertiary
-                                ),
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .testTag("mark_client_approved_button")
-                            ) {
-                                Text(stringResource(R.string.btn_approve), fontWeight = FontWeight.Bold)
-                            }
-                        } else {
-                            OutlinedButton(
-                                onClick = { viewModel.navigateTo(AppScreen.SANITY_CHECK_EDITOR) },
-                                modifier = Modifier.height(48.dp)
-                            ) {
-                                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.btn_revise))
+                        AnimatedContent(
+                            targetState = statusEnum == QuoteStatus.APPROVED,
+                            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
+                            label = "approval_cta_transition"
+                        ) { isApproved ->
+                            if (!isApproved) {
+                                Button(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        viewModel.markActiveQuoteStatus(QuoteStatus.APPROVED)
+                                        completedTaskThisVisit = true
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.tertiary,
+                                        contentColor = MaterialTheme.colorScheme.onTertiary
+                                    ),
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("mark_client_approved_button")
+                                ) {
+                                    Text(stringResource(R.string.btn_approve), fontWeight = FontWeight.Bold)
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { viewModel.navigateTo(AppScreen.SANITY_CHECK_EDITOR) },
+                                    modifier = Modifier.height(48.dp)
+                                ) {
+                                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.btn_revise))
+                                }
                             }
                         }
                     }

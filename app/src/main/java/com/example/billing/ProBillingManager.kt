@@ -134,13 +134,26 @@ class ProBillingManager(
 
     private var reconnectAttempts = 0
     private var isReleased = false
+    private val inFlightConsumeTokens = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     private val purchasesUpdatedListener = PurchasesUpdatedListener { billingResult, purchases ->
         _billingState.update { it.copy(isPurchasing = false) }
         when (billingResult.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
                 if (!purchases.isNullOrEmpty()) {
-                    handlePurchases(purchases, notifyRestoreIfEmpty = false)
+                    val subPurchases = purchases.filter {
+                        BillingEntitlementEvaluator.PRO_SUB_PRODUCT_ID in it.products
+                    }
+                    val consumablePurchases = purchases.filter { purchase ->
+                        BillingEntitlementEvaluator.CREDITS_25_PRODUCT_ID in purchase.products ||
+                            purchase.products.any { BillingEntitlementEvaluator.isDonationProduct(it) }
+                    }
+                    if (subPurchases.isNotEmpty()) {
+                        handleSubscriptionPurchases(subPurchases, notifyRestoreIfEmpty = false)
+                    }
+                    if (consumablePurchases.isNotEmpty()) {
+                        handleConsumablePurchases(consumablePurchases)
+                    }
                 }
             }
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
@@ -161,6 +174,7 @@ class ProBillingManager(
                 .enablePrepaidPlans()
                 .build()
         )
+        .enableAutoServiceReconnection()
         .build()
 
     fun startConnection() {
@@ -373,9 +387,10 @@ class ProBillingManager(
             .setProductList(listOf(product))
             .build()
 
-        billingClient.queryProductDetailsAsync(params) { billingResult, productDetailsList ->
+        billingClient.queryProductDetailsAsync(params) { billingResult, queryProductDetailsResult ->
             if (isReleased) return@queryProductDetailsAsync
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                val productDetailsList = queryProductDetailsResult.productDetailsList
                 val details = productDetailsList.firstOrNull {
                     it.productId == BillingEntitlementEvaluator.PRO_SUB_PRODUCT_ID
                 }
@@ -406,9 +421,10 @@ class ProBillingManager(
             .setProductList(products)
             .build()
 
-        billingClient.queryProductDetailsAsync(params) { billingResult, productDetailsList ->
+        billingClient.queryProductDetailsAsync(params) { billingResult, queryProductDetailsResult ->
             if (isReleased) return@queryProductDetailsAsync
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                val productDetailsList = queryProductDetailsResult.productDetailsList
                 val creditDetails = productDetailsList.firstOrNull {
                     it.productId == BillingEntitlementEvaluator.CREDITS_25_PRODUCT_ID
                 }
@@ -441,7 +457,7 @@ class ProBillingManager(
         billingClient.queryPurchasesAsync(subsParams) { billingResult, purchases ->
             if (isReleased) return@queryPurchasesAsync
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                handlePurchases(purchases, notifyRestoreIfEmpty = notifyResult)
+                handleSubscriptionPurchases(purchases, notifyRestoreIfEmpty = notifyResult)
             } else if (notifyResult) {
                 BillingEntitlementEvaluator.mapErrorResponseToUiText(billingResult.responseCode)
                     ?.let(onBillingFeedback)
@@ -459,7 +475,7 @@ class ProBillingManager(
         }
     }
 
-    private fun handlePurchases(purchases: List<Purchase>, notifyRestoreIfEmpty: Boolean) {
+    private fun handleSubscriptionPurchases(purchases: List<Purchase>, notifyRestoreIfEmpty: Boolean) {
         val records = purchases.map { purchase ->
             BillingEntitlementEvaluator.PurchaseRecord(
                 products = purchase.products,
@@ -483,11 +499,6 @@ class ProBillingManager(
                         onBillingFeedback(UiText(R.string.billing_msg_pending))
                     }
                 }
-            } else if (
-                BillingEntitlementEvaluator.CREDITS_25_PRODUCT_ID in purchase.products ||
-                purchase.products.any { BillingEntitlementEvaluator.isDonationProduct(it) }
-            ) {
-                handleConsumablePurchases(listOf(purchase))
             }
         }
 
@@ -522,6 +533,7 @@ class ProBillingManager(
 
     private fun handleConsumablePurchases(purchases: List<Purchase>) {
         purchases.forEach { purchase ->
+            val token = purchase.purchaseToken
             val record = BillingEntitlementEvaluator.PurchaseRecord(
                 products = purchase.products,
                 purchaseState = purchase.purchaseState,
@@ -532,24 +544,28 @@ class ProBillingManager(
             val donationProductId = BillingEntitlementEvaluator.completedDonationProductId(record)
 
             if (creditsToGrant > 0) {
+                if (!inFlightConsumeTokens.add(token)) return@forEach
                 val consumeParams = ConsumeParams.newBuilder()
-                    .setPurchaseToken(purchase.purchaseToken)
+                    .setPurchaseToken(token)
                     .build()
                 billingClient.consumeAsync(consumeParams) { consumeResult, _ ->
                     if (consumeResult.responseCode == BillingClient.BillingResponseCode.OK) {
                         onCreditPackPurchased(creditsToGrant)
                     } else {
+                        inFlightConsumeTokens.remove(token)
                         Log.w(TAG, "Failed to consume credit pack: ${consumeResult.responseCode}")
                     }
                 }
             } else if (donationProductId != null) {
+                if (!inFlightConsumeTokens.add(token)) return@forEach
                 val consumeParams = ConsumeParams.newBuilder()
-                    .setPurchaseToken(purchase.purchaseToken)
+                    .setPurchaseToken(token)
                     .build()
                 billingClient.consumeAsync(consumeParams) { consumeResult, _ ->
                     if (consumeResult.responseCode == BillingClient.BillingResponseCode.OK) {
                         onDonationCompleted(donationProductId)
                     } else {
+                        inFlightConsumeTokens.remove(token)
                         Log.w(TAG, "Failed to consume donation tip: ${consumeResult.responseCode}")
                     }
                 }

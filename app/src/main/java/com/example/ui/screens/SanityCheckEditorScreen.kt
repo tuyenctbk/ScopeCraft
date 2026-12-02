@@ -1,7 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -136,6 +139,7 @@ fun SanityCheckEditorScreen(
 
     var editingLineItem by remember { mutableStateOf<QuoteLineItem?>(null) }
     var showAddItemDialog by remember { mutableStateOf(false) }
+    var showEditRatesDialog by remember { mutableStateOf(false) }
     var customExclusionInput by remember { mutableStateOf("") }
     val advisorState by viewModel.advisorState.collectAsStateWithLifecycle()
     val quota by viewModel.quotaState.collectAsStateWithLifecycle()
@@ -176,6 +180,7 @@ fun SanityCheckEditorScreen(
     if (showAddItemDialog) {
         AddCatalogOrCustomItemDialog(
             priceBook = priceBook,
+            activeTradeType = quote.tradeType,
             materialTier = currentTier,
             hourlyLaborRate = quote.hourlyLaborRate,
             onAddItem = { name, cat, sku, qty, unit, price, notes ->
@@ -183,6 +188,19 @@ fun SanityCheckEditorScreen(
                 showAddItemDialog = false
             },
             onDismiss = { showAddItemDialog = false }
+        )
+    }
+
+    if (showEditRatesDialog) {
+        EditQuoteRatesDialog(
+            laborRate = quote.hourlyLaborRate,
+            markupPercent = quote.materialMarkupPercent,
+            taxPercent = quote.taxRatePercent,
+            onSave = { labor, markup, tax ->
+                viewModel.updateActiveQuoteRates(labor, markup, tax)
+                showEditRatesDialog = false
+            },
+            onDismiss = { showEditRatesDialog = false }
         )
     }
 
@@ -213,25 +231,47 @@ fun SanityCheckEditorScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp)
+                    ) {
                         Text(
                             text = quote.title,
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = stringResource(
-                                R.string.draft_financial_summary_format,
-                                quote.materialMarkupPercent,
-                                quote.materialsWithMarkup,
-                                quote.totalLaborHours,
-                                quote.laborSubtotal,
-                                quote.taxAmount
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { showEditRatesDialog = true }
+                                .padding(top = 2.dp, bottom = 2.dp, end = 4.dp)
+                                .testTag("edit_quote_rates_trigger")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = stringResource(R.string.section_profile_rates),
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.draft_financial_summary_format,
+                                    quote.materialMarkupPercent,
+                                    quote.materialsWithMarkup,
+                                    quote.totalLaborHours,
+                                    quote.laborSubtotal,
+                                    quote.taxAmount
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
@@ -302,7 +342,10 @@ fun SanityCheckEditorScreen(
                 item {
                     Card(
                         shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -440,7 +483,10 @@ fun SanityCheckEditorScreen(
                 item {
                     Card(
                         shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -458,17 +504,31 @@ fun SanityCheckEditorScreen(
                             ) {
                                 MaterialQualityTier.entries.forEach { tier ->
                                     val selected = currentTier == tier
+                                    val pillBg by animateColorAsState(
+                                        targetValue = if (selected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.surface
+                                        },
+                                        animationSpec = tween(200),
+                                        label = "tier_bg_${tier.name}"
+                                    )
+                                    val pillFg by animateColorAsState(
+                                        targetValue = if (selected) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                        animationSpec = tween(200),
+                                        label = "tier_fg_${tier.name}"
+                                    )
                                     Surface(
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             viewModel.updateActiveQuoteMaterialTier(tier)
                                         },
                                         shape = RoundedCornerShape(12.dp),
-                                        color = if (selected) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.surface
-                                        },
+                                        color = pillBg,
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(48.dp)
@@ -483,11 +543,7 @@ fun SanityCheckEditorScreen(
                                             Text(
                                                 text = stringResource(tier.labelRes()),
                                                 style = MaterialTheme.typography.labelLarge,
-                                                color = if (selected) {
-                                                    MaterialTheme.colorScheme.onPrimary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurface
-                                                }
+                                                color = pillFg
                                             )
                                         }
                                     }
@@ -537,7 +593,8 @@ fun SanityCheckEditorScreen(
                             viewModel.stepLineItemQuantity(item.id, 1.0)
                         },
                         onEditClick = { editingLineItem = item },
-                        onDeleteClick = { viewModel.deleteLineItem(item.id) }
+                        onDeleteClick = { viewModel.deleteLineItem(item.id) },
+                        modifier = Modifier.animateItem()
                     )
                 }
 
@@ -545,7 +602,10 @@ fun SanityCheckEditorScreen(
                 item {
                     Card(
                         shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -664,13 +724,17 @@ private fun LineItemEditorCard(
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
     onEditClick: () -> Unit,
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val isLabor = item.category == "LABOR"
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = modifier
             .fillMaxWidth()
             .border(
                 width = 1.dp,
@@ -916,16 +980,31 @@ private fun EditLineItemDialog(
 @Composable
 private fun AddCatalogOrCustomItemDialog(
     priceBook: List<PriceBookItemEntity>,
+    activeTradeType: String,
     materialTier: MaterialQualityTier,
     hourlyLaborRate: Double,
     onAddItem: (String, String, String, Double, String, Double, String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var skuQuery by remember { mutableStateOf("") }
     var customName by remember { mutableStateOf("") }
     var customPrice by remember { mutableStateOf("45.00") }
     var customQty by remember { mutableStateOf("1.0") }
     var isLabor by remember { mutableStateOf(false) }
     val customItemNote = stringResource(R.string.note_custom_item)
+
+    val matchingSkus = remember(priceBook, activeTradeType, skuQuery) {
+        val q = skuQuery.trim().lowercase()
+        priceBook
+            .filter { sku ->
+                q.isEmpty() ||
+                    sku.name.lowercase().contains(q) ||
+                    sku.skuCode.lowercase().contains(q) ||
+                    sku.tradeCategory.lowercase().contains(q)
+            }
+            .sortedByDescending { it.tradeCategory == activeTradeType }
+            .take(if (q.isEmpty()) 8 else 18)
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -959,9 +1038,17 @@ private fun AddCatalogOrCustomItemDialog(
                     color = MaterialTheme.colorScheme.secondary
                 )
 
-                val quickSkus = remember(priceBook) { priceBook.take(6) }
+                OutlinedTextField(
+                    value = skuQuery,
+                    onValueChange = { skuQuery = it },
+                    placeholder = { Text(stringResource(R.string.placeholder_search_sku)) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    quickSkus.forEach { sku ->
+                    matchingSkus.forEach { sku ->
                         val tierPrice = sku.priceForTier(materialTier)
                         Surface(
                             onClick = {
@@ -1075,6 +1162,86 @@ private fun AddCatalogOrCustomItemDialog(
                         .height(48.dp)
                 ) {
                     Text(stringResource(R.string.btn_add))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditQuoteRatesDialog(
+    laborRate: Double,
+    markupPercent: Double,
+    taxPercent: Double,
+    onSave: (Double, Double, Double) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var laborText by remember { mutableStateOf(String.format(Locale.US, "%.0f", laborRate)) }
+    var markupText by remember { mutableStateOf(String.format(Locale.US, "%.0f", markupPercent)) }
+    var taxText by remember { mutableStateOf(String.format(Locale.US, "%.2f", taxPercent)) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.section_profile_rates),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_close))
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = laborText,
+                        onValueChange = { laborText = it },
+                        label = { Text(stringResource(R.string.label_labor_rate)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = markupText,
+                        onValueChange = { markupText = it },
+                        label = { Text(stringResource(R.string.label_markup_pct)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = taxText,
+                        onValueChange = { taxText = it },
+                        label = { Text(stringResource(R.string.label_tax_pct)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        val nextLabor = (laborText.toDoubleOrNull() ?: laborRate).coerceIn(20.0, 350.0)
+                        val nextMarkup = (markupText.toDoubleOrNull() ?: markupPercent).coerceIn(0.0, 100.0)
+                        val nextTax = (taxText.toDoubleOrNull() ?: taxPercent).coerceIn(0.0, 20.0)
+                        onSave(nextLabor, nextMarkup, nextTax)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                ) {
+                    Text(stringResource(R.string.btn_save), fontWeight = FontWeight.Bold)
                 }
             }
         }

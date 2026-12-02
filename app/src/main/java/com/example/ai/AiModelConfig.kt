@@ -60,7 +60,7 @@ object AiModelConfig {
             )
         }
 
-        if (snapshot.isExhausted && !forceEcoLite) {
+        if (snapshot.isExhausted) {
             return ResolvedModelRoute(
                 tier = AiCapabilityTier.LOCAL_DETERMINISTIC,
                 modelId = null,

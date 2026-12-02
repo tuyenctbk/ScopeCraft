@@ -11,6 +11,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -21,9 +27,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DarkMode
@@ -117,6 +128,14 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
+            val view = LocalView.current
+            if (!view.isInEditMode) {
+                SideEffect {
+                    val controller = WindowCompat.getInsetsController(window, view)
+                    controller.isAppearanceLightStatusBars = !isDarkTheme
+                    controller.isAppearanceLightNavigationBars = !isDarkTheme
+                }
+            }
             ScopeCraftTheme(darkTheme = isDarkTheme) {
                 ScopeCraftAppShell(
                     hostActivity = this@MainActivity,
@@ -330,13 +349,22 @@ private fun ScopeCraftAppShell(
                                 onClick = { viewModel.toggleTheme() },
                                 modifier = Modifier.testTag("toggle_daylight_theme_button")
                             ) {
-                                Icon(
-                                    imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                    contentDescription = stringResource(
-                                        if (isDarkTheme) R.string.cd_theme_light else R.string.cd_theme_dark
-                                    ),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
+                                AnimatedContent(
+                                    targetState = isDarkTheme,
+                                    transitionSpec = {
+                                        (fadeIn(tween(180)) + scaleIn(initialScale = 0.78f, animationSpec = tween(180))) togetherWith
+                                            (fadeOut(tween(140)) + scaleOut(targetScale = 0.78f, animationSpec = tween(140)))
+                                    },
+                                    label = "theme_icon_transition"
+                                ) { dark ->
+                                    Icon(
+                                        imageVector = if (dark) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                        contentDescription = stringResource(
+                                            if (dark) R.string.cd_theme_light else R.string.cd_theme_dark
+                                        ),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                             }
                         }
                     )
@@ -370,6 +398,7 @@ private fun ScopeCraftAppShell(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .imePadding()
                 ) {
                     if (useNavigationRail) {
                         NavigationRail(
@@ -398,7 +427,18 @@ private fun ScopeCraftAppShell(
                     AnimatedContent(
                         targetState = currentScreen,
                         transitionSpec = {
-                            fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
+                            if (targetState == AppScreen.UPGRADE_TO_PRO) {
+                                (slideInVertically(tween(260)) { it / 12 } + fadeIn(tween(240))) togetherWith
+                                    fadeOut(tween(160))
+                            } else if (initialState == AppScreen.UPGRADE_TO_PRO) {
+                                fadeIn(tween(220)) togetherWith
+                                    (slideOutVertically(tween(220)) { it / 12 } + fadeOut(tween(180)))
+                            } else {
+                                val forward = targetState.ordinal >= initialState.ordinal
+                                val dir = if (forward) 1 else -1
+                                (slideInHorizontally(tween(240)) { dir * (it / 16) } + fadeIn(tween(220))) togetherWith
+                                    (slideOutHorizontally(tween(180)) { -dir * (it / 16) } + fadeOut(tween(160)))
+                            }
                         },
                         modifier = Modifier.weight(1f),
                         label = "screen_transition"
@@ -448,7 +488,8 @@ private fun ScopeCraftAppShell(
                                     viewModel.generateOfflineDeterministicEstimate(queueForLaterSync = false)
                                 },
                                 onOpenByokSettings = { viewModel.navigateTo(AppScreen.PRICE_BOOK_SETTINGS) },
-                                onBack = { viewModel.navigateBackFromUpgrade() }
+                                onBack = { viewModel.navigateBackFromUpgrade() },
+                                modifier = Modifier.navigationBarsPadding()
                             )
                         }
                     }

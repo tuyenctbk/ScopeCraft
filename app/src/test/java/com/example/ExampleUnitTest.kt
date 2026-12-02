@@ -1000,6 +1000,57 @@ class ExampleUnitTest {
         val pendingTip = completedTip.copy(purchaseState = com.android.billingclient.api.Purchase.PurchaseState.PENDING)
         assertEquals(null, com.example.billing.BillingEntitlementEvaluator.completedDonationProductId(pendingTip))
     }
+
+    @Test
+    fun bugfixRegression_exhaustedForceEcoLiteAndFloorLaborRescalingAndGrandTotal() {
+        val exhausted = com.example.ai.UsageQuotaSnapshot(dailyAllowance = 5, visionUsed = 5)
+        val exhaustedForcedEco = com.example.ai.AiModelConfig.resolveEstimateRoute(
+            snapshot = exhausted,
+            forceEcoLite = true,
+            isOffline = false
+        )
+        assertEquals(com.example.ai.AiCapabilityTier.LOCAL_DETERMINISTIC, exhaustedForcedEco.tier)
+
+        val catalog = ScopeCraftDatabase.defaultPriceBookCatalog()
+        val lvpQuote = OfflineTradeCalculators.generateDeterministicQuote(
+            title = "Living Room LVP",
+            clientName = "Client",
+            clientPhone = "555-0102",
+            jobAddress = "300 Cedar Ln",
+            tradeType = TradeTemplateType.FLOORING_LVP,
+            captureTier = CaptureTier.OFFLINE_CALCULATOR,
+            lengthFt = 10,
+            widthFt = 10,
+            ceilingHeightFt = 8,
+            dimensionSource = DimensionSource.ROOM_PRESET,
+            materialTier = MaterialQualityTier.STANDARD,
+            hourlyLaborRate = 75.0,
+            materialMarkupPercent = 20.0,
+            taxRatePercent = 8.25,
+            voiceTranscript = "",
+            selectedScopeChips = listOf("install_lvp"),
+            capturedFrames = emptyList(),
+            priceBook = catalog
+        )
+        // Verify single-pass grandTotal matches component sum exactly
+        assertEquals(
+            lvpQuote.materialsWithMarkup + lvpQuote.laborSubtotal + lvpQuote.taxAmount,
+            lvpQuote.grandTotal,
+            0.001
+        )
+        // Changing ceiling height only should NOT change LVP flooring labor hours
+        val tallerCeiling = OfflineTradeCalculators.rescaleQuoteForNewDimensions(
+            quote = lvpQuote,
+            newLengthFt = 10,
+            newWidthFt = 10,
+            newCeilingFt = 12,
+            newSource = DimensionSource.MANUAL_STEPPER
+        )
+        val origLvpLabor = lvpQuote.parseLineItems().first { it.skuCode == "LAB-FLR-LVP" }.quantity
+        val newLvpLabor = tallerCeiling.parseLineItems().first { it.skuCode == "LAB-FLR-LVP" }.quantity
+        assertEquals(origLvpLabor, newLvpLabor, 0.01)
+        assertTrue(tallerCeiling.aiInspectionSummary.contains("12' ceiling"))
+    }
 }
 
 private class InMemoryWalkthroughSyncStore(

@@ -74,6 +74,9 @@ class ScopeCraftRepository(
 
     suspend fun getWalkthroughById(id: Long): JobWalkthrough? = jobWalkthroughDao.getWalkthroughById(id)
 
+    suspend fun getWalkthroughByQuoteId(quoteId: Long): JobWalkthrough? =
+        jobWalkthroughDao.getWalkthroughByQuoteId(quoteId)
+
     suspend fun getPendingWalkthroughs(): List<JobWalkthrough> =
         jobWalkthroughDao.getWalkthroughsByStatus(WalkthroughStatus.PENDING)
 

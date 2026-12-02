@@ -61,17 +61,23 @@ import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -277,7 +283,9 @@ class ScopeCraftViewModel(
     private val _statusBannerMessage = MutableStateFlow<UiText?>(null)
     val statusBannerMessage: StateFlow<UiText?> = _statusBannerMessage.asStateFlow()
 
-    private val _isDarkTheme = MutableStateFlow(true)
+    private val uiPrefs = appContext.getSharedPreferences("scopecraft_ui_prefs", Context.MODE_PRIVATE)
+
+    private val _isDarkTheme = MutableStateFlow(uiPrefs.getBoolean("is_dark_theme", true))
     val isDarkTheme: StateFlow<Boolean> = _isDarkTheme.asStateFlow()
 
     private val _showProUpgradeDialog = MutableStateFlow(false)
@@ -317,7 +325,15 @@ class ScopeCraftViewModel(
                 }
             }
         }
-        checkForAppUpdate(manual = false)
+        viewModelScope.launch {
+            // Wait for DataStore to hydrate before enforcing the 24h auto-update throttle
+            runCatching {
+                withTimeout(5_000L) {
+                    suggestionManager.state.first { it.firstInstallMs > 0L || it.sessionCount > 0 }
+                }
+            }
+            checkForAppUpdate(manual = false)
+        }
     }
 
     override fun onCleared() {
@@ -452,7 +468,11 @@ class ScopeCraftViewModel(
     }
 
     fun toggleTheme() {
-        _isDarkTheme.update { !it }
+        _isDarkTheme.update { current ->
+            val next = !current
+            uiPrefs.edit().putBoolean("is_dark_theme", next).apply()
+            next
+        }
     }
 
     fun navigateTo(screen: AppScreen) {
@@ -472,6 +492,9 @@ class ScopeCraftViewModel(
     }
 
     fun selectQuoteForEditing(quote: QuoteEntity, targetScreen: AppScreen = AppScreen.SANITY_CHECK_EDITOR) {
+        if (_activeQuote.value?.id != quote.id) {
+            _finishPreviewState.value = FinishPreviewUiState.Idle
+        }
         _activeQuote.value = quote
         _currentScreen.value = targetScreen
     }
@@ -636,26 +659,44 @@ class ScopeCraftViewModel(
         return Bitmap.createScaledBitmap(source, targetW, targetH, true)
     }
 
-    private fun buildJobWalkthroughFromDraft(
+    private suspend fun buildJobWalkthroughFromDraft(
         draft: CaptureDraftState,
         status: WalkthroughStatus,
         linkedQuoteId: Long? = null
     ): JobWalkthrough {
         val ts = System.currentTimeMillis()
-        val filePaths = buildList {
-            if (!draft.recordedVideoPath.isNullOrBlank()) {
-                add(draft.recordedVideoPath)
-            } else if (draft.captureTier == CaptureTier.VIDEO_WALKTHROUGH) {
-                add("captures/walkthrough_${ts}_480p.mp4")
-            }
-            draft.capturedFrameLabels.forEachIndexed { index, _ ->
-                add("captures/frame_${ts}_$index.jpg")
+        val persistedPaths = withContext(Dispatchers.IO) {
+            buildList {
+                if (!draft.recordedVideoPath.isNullOrBlank()) {
+                    add(draft.recordedVideoPath)
+                }
+                if (draft.capturedBitmaps.isNotEmpty()) {
+                    val capturesDir = File(appContext.filesDir, "captures").apply { mkdirs() }
+                    draft.capturedBitmaps.forEachIndexed { index, bmp ->
+                        val file = File(capturesDir, "frame_${ts}_$index.jpg")
+                        val saved = runCatching {
+                            FileOutputStream(file).use { out ->
+                                bmp.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                            }
+                            true
+                        }.getOrDefault(false)
+                        if (saved) add(file.absolutePath)
+                    }
+                }
+                if (isEmpty()) {
+                    if (draft.captureTier == CaptureTier.VIDEO_WALKTHROUGH) {
+                        add("captures/walkthrough_${ts}_480p.mp4")
+                    }
+                    draft.capturedFrameLabels.forEachIndexed { index, _ ->
+                        add("captures/frame_${ts}_$index.jpg")
+                    }
+                }
             }
         }
         return JobWalkthrough(
             timestamp = ts,
             status = status,
-            filePaths = JobWalkthrough.encodeFilePaths(filePaths),
+            filePaths = JobWalkthrough.encodeFilePaths(persistedPaths),
             transcript = draft.voiceTranscript,
             length = draft.lengthFt.toFloat(),
             width = draft.widthFt.toFloat(),
@@ -672,7 +713,11 @@ class ScopeCraftViewModel(
     }
 
     // --- Layer 1 & Layer 4: Primary Multimodal Gemini AI Generation with Tier 1 -> Tier 2 Auto-Cascade ---
-    fun generateMultimodalAiEstimate(forceEcoLite: Boolean = false) {
+    fun generateMultimodalAiEstimate(
+        forceEcoLite: Boolean = false,
+        replacingQuoteId: Long? = null
+    ) {
+        if (_aiState.value is AiGenerationState.Loading) return
         val draft = _captureDraft.value
         val profile = contractorProfile.value
         val quota = quotaManager.refreshRollover()
@@ -687,6 +732,7 @@ class ScopeCraftViewModel(
 
         // Fingerprint deduplication (40s TTL) to prevent double-tap token burn
         val fingerprint = dedupCache.buildFingerprint(
+            replacingQuoteId?.toString().orEmpty(),
             draft.title,
             draft.tradeType.name,
             "${draft.lengthFt}x${draft.widthFt}x${draft.ceilingHeightFt}",
@@ -695,7 +741,7 @@ class ScopeCraftViewModel(
             draft.selectedScopeChips.sorted().joinToString(","),
             draft.capturedBitmaps.joinToString(",") { "${it.width}x${it.height}:${it.generationId}" }
         )
-        val cachedHit = dedupCache.getIfFresh(fingerprint)
+        val cachedHit = if (replacingQuoteId == null) dedupCache.getIfFresh(fingerprint) else null
         if (cachedHit != null) {
             val (cachedQuoteId, cachedSummary) = cachedHit
             val existingInMemory = allQuotes.value.find { it.id == cachedQuoteId }
@@ -741,20 +787,32 @@ class ScopeCraftViewModel(
             return
         }
 
+        _aiState.value = AiGenerationState.Loading(
+            UiText(
+                if (resolvedRoute.tier == AiCapabilityTier.ECONOMY_LITE_CLOUD) {
+                    R.string.ai_stage_eco_lite
+                } else {
+                    R.string.ai_stage_analyzing
+                }
+            )
+        )
+
         viewModelScope.launch {
+            val existingQuote = replacingQuoteId?.let { repository.getQuoteById(it) }
+            val existingWalkthrough = replacingQuoteId?.let { repository.getWalkthroughByQuoteId(it) }
             // Offline-first durability: persist raw JobWalkthrough to Room before calling cloud AI
-            val walkthroughId = repository.saveWalkthrough(
-                buildJobWalkthroughFromDraft(draft, WalkthroughStatus.PROCESSING)
-            )
-            _aiState.value = AiGenerationState.Loading(
-                UiText(
-                    if (resolvedRoute.tier == AiCapabilityTier.ECONOMY_LITE_CLOUD) {
-                        R.string.ai_stage_eco_lite
-                    } else {
-                        R.string.ai_stage_analyzing
-                    }
+            val walkthroughId = if (existingWalkthrough != null) {
+                repository.updateWalkthroughStatus(
+                    walkthroughId = existingWalkthrough.id,
+                    status = WalkthroughStatus.PROCESSING,
+                    linkedQuoteId = replacingQuoteId
                 )
-            )
+                existingWalkthrough.id
+            } else {
+                repository.saveWalkthrough(
+                    buildJobWalkthroughFromDraft(draft, WalkthroughStatus.PROCESSING, linkedQuoteId = replacingQuoteId)
+                )
+            }
             var creditCharged = true
             try {
                 val catalog = repository.getAllPriceBookItems()
@@ -858,7 +916,7 @@ class ScopeCraftViewModel(
                     throw IllegalStateException("Gemini returned an empty response.")
                 }
 
-                val createdQuote = parseAiJsonToQuoteEntity(
+                val parsedQuote = parseAiJsonToQuoteEntity(
                     jsonString = rawJson,
                     draft = draft,
                     profile = profile,
@@ -866,6 +924,14 @@ class ScopeCraftViewModel(
                     status = QuoteStatus.AI_GENERATED,
                     bannerNote = appContext.getString(R.string.banner_ai_generated_format, usedModelLabel, framesToAnalyze.size)
                 )
+                val createdQuote = if (existingQuote != null) {
+                    parsedQuote.copy(
+                        id = existingQuote.id,
+                        createdAt = existingQuote.createdAt
+                    )
+                } else {
+                    parsedQuote
+                }
 
                 val savedId = repository.saveQuote(createdQuote)
                 repository.updateWalkthroughStatus(
@@ -876,6 +942,7 @@ class ScopeCraftViewModel(
                 repository.incrementQuotesUsed()
                 val savedQuote = repository.getQuoteById(savedId) ?: createdQuote.copy(id = savedId)
                 dedupCache.put(fingerprint, savedId, savedQuote.aiInspectionSummary)
+                _finishPreviewState.value = FinishPreviewUiState.Idle
                 _activeQuote.value = savedQuote
                 _aiState.value = AiGenerationState.Success(savedId, savedQuote.aiInspectionSummary)
                 _currentScreen.value = AppScreen.SANITY_CHECK_EDITOR
@@ -886,7 +953,7 @@ class ScopeCraftViewModel(
                     creditCharged = false
                 }
                 Log.e(TAG, "Multimodal AI generation timed out", e)
-                repository.updateWalkthroughStatus(walkthroughId, WalkthroughStatus.PENDING, null)
+                repository.updateWalkthroughStatus(walkthroughId, WalkthroughStatus.PENDING, replacingQuoteId)
                 WalkthroughSyncScheduler.enqueuePendingSync(appContext, forceReplace = false)
                 _aiState.value = AiGenerationState.Error(
                     message = UiText(R.string.err_ai_timeout),
@@ -897,6 +964,11 @@ class ScopeCraftViewModel(
                 if (creditCharged) {
                     quotaManager.refundCredit(featureType)
                 }
+                withContext(NonCancellable) {
+                    runCatching {
+                        repository.updateWalkthroughStatus(walkthroughId, WalkthroughStatus.PENDING, replacingQuoteId)
+                    }
+                }
                 throw e
             } catch (e: Exception) {
                 if (creditCharged) {
@@ -904,7 +976,7 @@ class ScopeCraftViewModel(
                     creditCharged = false
                 }
                 Log.e(TAG, "Multimodal AI generation failed", e)
-                repository.updateWalkthroughStatus(walkthroughId, WalkthroughStatus.PENDING, null)
+                repository.updateWalkthroughStatus(walkthroughId, WalkthroughStatus.PENDING, replacingQuoteId)
                 WalkthroughSyncScheduler.enqueuePendingSync(appContext, forceReplace = false)
                 if (AiModelConfig.isRateLimitError(e)) {
                     _aiState.value = AiGenerationState.QuotaRecovery(
@@ -925,6 +997,7 @@ class ScopeCraftViewModel(
 
     // --- Layer 4 Fallback A: Tier 2 Eco Lite Text-Only Retry (<2 KB payload) ---
     fun generateLightTextOnlyFallbackEstimate() {
+        if (_aiState.value is AiGenerationState.Loading) return
         val draft = _captureDraft.value
         val profile = contractorProfile.value
         val quota = quotaManager.refreshRollover()
@@ -1293,12 +1366,13 @@ class ScopeCraftViewModel(
             repository.saveQuote(updated)
             _activeQuote.value = updated
 
-            if (saveToMyPriceBook && targetItem != null && targetItem!!.category == "MATERIAL") {
+            val savedTarget = targetItem
+            if (saveToMyPriceBook && savedTarget != null && savedTarget.category == "MATERIAL") {
                 repository.saveCustomPriceOverride(
-                    skuCode = targetItem!!.skuCode,
-                    name = targetItem!!.name,
+                    skuCode = savedTarget.skuCode,
+                    name = savedTarget.name,
                     tradeCategory = current.tradeType,
-                    unit = targetItem!!.unit,
+                    unit = savedTarget.unit,
                     newStandardPrice = newUnitPrice.coerceAtLeast(0.0)
                 )
                 _statusBannerMessage.value = UiText(
@@ -1330,14 +1404,24 @@ class ScopeCraftViewModel(
     ) {
         val current = _activeQuote.value ?: return
         viewModelScope.launch {
+            val catalogMatch = if (skuCode.isNotBlank() && category == "MATERIAL") {
+                priceBook.value.find { it.skuCode == skuCode }
+            } else {
+                null
+            }
+            val safePrice = unitPrice.coerceAtLeast(0.0)
             val newItem = QuoteLineItem(
                 name = name,
                 category = category,
                 skuCode = skuCode,
                 quantity = quantity.coerceAtLeast(0.5),
                 unit = unit,
-                unitPrice = unitPrice.coerceAtLeast(0.0),
-                notes = notes
+                unitPrice = safePrice,
+                budgetPrice = catalogMatch?.budgetPrice ?: if (category == "LABOR") safePrice else ((safePrice * 0.78 * 100.0).roundToInt() / 100.0),
+                standardPrice = catalogMatch?.standardPrice ?: safePrice,
+                proPrice = catalogMatch?.proPrice ?: if (category == "LABOR") safePrice else ((safePrice * 1.32 * 100.0).roundToInt() / 100.0),
+                notes = notes,
+                isCustomPriceSaved = catalogMatch?.isCustomOverride == true
             )
             val items = current.parseLineItems() + newItem
             val updated = current.copy(lineItemsJson = QuoteEntity.encodeLineItems(items))
@@ -1404,13 +1488,15 @@ class ScopeCraftViewModel(
         }
     }
 
-    fun markActiveQuoteStatus(status: QuoteStatus) {
+    fun markActiveQuoteStatus(status: QuoteStatus, showToast: Boolean = true) {
         val current = _activeQuote.value ?: return
         viewModelScope.launch {
             val updated = current.copy(status = status.name)
             repository.saveQuote(updated)
             _activeQuote.value = updated
-            _statusBannerMessage.value = UiText(R.string.msg_status_updated_format, listOf(UiText(status.labelRes())))
+            if (showToast) {
+                _statusBannerMessage.value = UiText(R.string.msg_status_updated_format, listOf(UiText(status.labelRes())))
+            }
             if (status == QuoteStatus.APPROVED) {
                 logEngagementEvent(AppEventType.QUOTE_APPROVED, "quoteId=${current.id}")
             }
@@ -1523,7 +1609,7 @@ class ScopeCraftViewModel(
             selectedScopeChips = queuedQuote.parseScopeChips(),
             capturedFrameLabels = queuedQuote.parseCapturedFrames()
         )
-        generateMultimodalAiEstimate()
+        generateMultimodalAiEstimate(replacingQuoteId = queuedQuote.id)
     }
 
     // --- Self-Serve Quota Recovery, Eco Lite Mode, Credit Packs & BYOK ---
@@ -1627,6 +1713,7 @@ class ScopeCraftViewModel(
         userPrompt: String,
         quickAction: AdvisorQuickAction?
     ) {
+        if (_advisorState.value.isGenerating) return
         val quote = _activeQuote.value ?: return
         val profile = contractorProfile.value
         val quota = quotaManager.refreshRollover()
@@ -1849,6 +1936,7 @@ class ScopeCraftViewModel(
         preset: FinishPreviewPreset,
         forceEcoLite: Boolean = false
     ) {
+        if (_finishPreviewState.value is FinishPreviewUiState.Loading) return
         val quote = _activeQuote.value ?: return
         val profile = contractorProfile.value
         val quota = quotaManager.refreshRollover()

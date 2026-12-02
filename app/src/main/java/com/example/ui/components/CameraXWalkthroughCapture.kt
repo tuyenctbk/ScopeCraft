@@ -593,7 +593,7 @@ fun CameraXWalkthroughDialog(
                             Text(
                                 text = cameraError.orEmpty(),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = Color(0xFFF8FAFC)
                             )
                         }
                     }
@@ -614,7 +614,7 @@ fun CameraXWalkthroughDialog(
                                 .testTag("camerax_record_toggle_button"),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                                contentColor = Color.White
+                                contentColor = if (isRecording) Color.White else MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
                             Icon(

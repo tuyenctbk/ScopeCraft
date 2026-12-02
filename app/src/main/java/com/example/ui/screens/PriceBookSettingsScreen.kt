@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import android.app.Activity
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.border
+import com.example.donation.findActivity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -155,7 +157,8 @@ fun PriceBookSettingsScreen(
                             MaterialTheme.colorScheme.error.copy(alpha = 0.16f)
                         } else {
                             MaterialTheme.colorScheme.surfaceVariant
-                        }
+                        },
+                        contentColor = MaterialTheme.colorScheme.onSurface
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -293,7 +296,9 @@ fun PriceBookSettingsScreen(
                         Surface(
                             color = MaterialTheme.colorScheme.surface,
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateContentSize()
                         ) {
                             Row(
                                 modifier = Modifier
@@ -352,7 +357,7 @@ fun PriceBookSettingsScreen(
                             }
                             OutlinedButton(
                                 onClick = {
-                                    val activity = context as? Activity
+                                    val activity = context.findActivity()
                                     if (activity != null) {
                                         viewModel.launchCreditPackPurchase(activity)
                                     } else {
@@ -372,7 +377,9 @@ fun PriceBookSettingsScreen(
                         Surface(
                             color = MaterialTheme.colorScheme.surface,
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateContentSize()
                         ) {
                             Column(
                                 modifier = Modifier.padding(12.dp),
@@ -469,7 +476,10 @@ fun PriceBookSettingsScreen(
             item {
                 Card(
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -584,7 +594,10 @@ fun PriceBookSettingsScreen(
 
                 Card(
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -676,7 +689,9 @@ fun PriceBookSettingsScreen(
                         Surface(
                             color = MaterialTheme.colorScheme.surface,
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateContentSize()
                         ) {
                             Column(
                                 modifier = Modifier.padding(10.dp),
@@ -776,8 +791,13 @@ fun PriceBookSettingsScreen(
                 Card(
                     onClick = { editingSku = sku },
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    modifier = Modifier.fillMaxWidth()
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),

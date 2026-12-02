@@ -1,9 +1,17 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +73,16 @@ fun ArCornerTapMeasureDialog(
     val tappedPoints = remember { mutableStateListOf<Offset>() }
     var canvasWidthPx by remember { mutableStateOf(600f) }
     var canvasHeightPx by remember { mutableStateOf(400f) }
+    val pulseTransition = rememberInfiniteTransition(label = "ar_pulse")
+    val pinPulse by pulseTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.85f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(950, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pin_pulse"
+    )
 
     val computedLengthFt = if (tappedPoints.size >= 2) {
         val p1 = tappedPoints[0]
@@ -141,7 +159,7 @@ fun ArCornerTapMeasureDialog(
                         }
                         .pointerInput(Unit) {
                             detectTapGestures { offset ->
-                                if (tappedPoints.size >= 4) {
+                                if (tappedPoints.size >= 3) {
                                     tappedPoints.clear()
                                 }
                                 tappedPoints.add(offset)
@@ -172,6 +190,27 @@ fun ArCornerTapMeasureDialog(
 
                         val laserColor = Color(0xFF00D4F5)
                         val amberColor = Color(0xFFFF8A00)
+
+                        // Draw inferred 4th corner room footprint once 3 corners are placed
+                        if (tappedPoints.size == 3) {
+                            val p0 = tappedPoints[0]
+                            val p1 = tappedPoints[1]
+                            val p2 = tappedPoints[2]
+                            val p3 = Offset(p0.x + (p2.x - p1.x), p0.y + (p2.y - p1.y))
+                            val roomPath = Path().apply {
+                                moveTo(p0.x, p0.y)
+                                lineTo(p1.x, p1.y)
+                                lineTo(p2.x, p2.y)
+                                lineTo(p3.x, p3.y)
+                                close()
+                            }
+                            drawPath(roomPath, color = laserColor.copy(alpha = 0.14f))
+                            val dashed = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+                            drawLine(laserColor.copy(alpha = 0.65f), p2, p3, strokeWidth = 2.5f, pathEffect = dashed)
+                            drawLine(amberColor.copy(alpha = 0.65f), p3, p0, strokeWidth = 2.5f, pathEffect = dashed)
+                            drawCircle(color = laserColor.copy(alpha = 0.45f), radius = 8f, center = p3)
+                        }
+
                         for (idx in 0 until tappedPoints.size - 1) {
                             drawLine(
                                 color = if (idx == 0) laserColor else amberColor,
@@ -181,8 +220,14 @@ fun ArCornerTapMeasureDialog(
                             )
                         }
                         tappedPoints.forEachIndexed { index, pt ->
+                            val pinColor = if (index == 0) laserColor else amberColor
                             drawCircle(
-                                color = if (index == 0) laserColor else amberColor,
+                                color = pinColor.copy(alpha = 0.25f),
+                                radius = 12f * pinPulse,
+                                center = pt
+                            )
+                            drawCircle(
+                                color = pinColor,
                                 radius = 12f,
                                 center = pt
                             )
@@ -204,7 +249,7 @@ fun ArCornerTapMeasureDialog(
                         Text(
                             text = "${tappedPoints.size}/3 • ${computedLengthFt}' × ${computedWidthFt}'",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.secondary,
+                            color = Color(0xFF00D4F5),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
@@ -213,7 +258,7 @@ fun ArCornerTapMeasureDialog(
                         Text(
                             text = stringResource(R.string.hint_tap_corners),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color(0xFFCBD5E1),
                             modifier = Modifier.align(Alignment.Center)
                         )
                     }

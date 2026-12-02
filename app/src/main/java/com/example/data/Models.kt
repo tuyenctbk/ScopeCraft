@@ -482,7 +482,20 @@ data class QuoteEntity(
         get() = materialsWithMarkup * (taxRatePercent / 100.0)
 
     val grandTotal: Double
-        get() = materialsWithMarkup + laborSubtotal + taxAmount
+        get() {
+            var matSub = 0.0
+            var labSub = 0.0
+            for (item in parseLineItems()) {
+                if (item.category == "MATERIAL") {
+                    matSub += item.lineTotal
+                } else if (item.category == "LABOR") {
+                    labSub += item.lineTotal
+                }
+            }
+            val matMarkedUp = matSub * (1.0 + materialMarkupPercent / 100.0)
+            val tax = matMarkedUp * (taxRatePercent / 100.0)
+            return matMarkedUp + labSub + tax
+        }
 
     companion object {
         fun encodeLineItems(items: List<QuoteLineItem>): String =

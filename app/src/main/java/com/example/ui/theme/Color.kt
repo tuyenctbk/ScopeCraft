@@ -28,7 +28,7 @@ val BlueprintCard = Color(0xFF1E2736)
 val BlueprintElevated = Color(0xFF273245)
 val BlueprintBorder = Color(0xFF334155)
 val TextPrimaryDark = Color(0xFFF8FAFC)
-val TextSecondaryDark = Color(0xFF94A3B8)
+val TextSecondaryDark = Color(0xFFA9B7C9)
 
 // Light Jobsite Daylight Surfaces
 val DaylightBackground = Color(0xFFF4F6F9)
