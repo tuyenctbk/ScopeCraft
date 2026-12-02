@@ -70,6 +70,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -78,6 +79,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.R
+import com.example.ui.localizedResetCountdown
 import kotlinx.coroutines.delay
 
 @Composable
@@ -477,11 +479,12 @@ fun EcoLiteSoftNudgeBanner(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    val ctx = LocalContext.current
                     Text(
                         text = stringResource(
                             R.string.subtitle_left_resets_format,
                             quota.remainingCredits,
-                            quota.resetCountdownText()
+                            quota.localizedResetCountdown(ctx)
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -664,8 +667,9 @@ fun SmartQuotaRecoveryCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val ctx = LocalContext.current
                     Text(
-                        text = stringResource(R.string.resets_in_format, quota.resetCountdownText()),
+                        text = stringResource(R.string.resets_in_format, quota.localizedResetCountdown(ctx)),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
@@ -770,6 +774,7 @@ fun ProUpgradeModal(
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.SemiBold
                         )
+                        val ctx = LocalContext.current
                         Text(
                             text = if (quota.isProActive) {
                                 stringResource(R.string.title_pro_active)
@@ -779,7 +784,7 @@ fun ProUpgradeModal(
                                 stringResource(
                                     R.string.subtitle_left_resets_format,
                                     quota.remainingCredits,
-                                    quota.resetCountdownText()
+                                    quota.localizedResetCountdown(ctx)
                                 )
                             },
                             style = MaterialTheme.typography.labelSmall,

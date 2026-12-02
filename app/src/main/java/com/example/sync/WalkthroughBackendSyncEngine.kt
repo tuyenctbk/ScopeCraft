@@ -1,9 +1,11 @@
 package com.example.sync
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.util.Log
+import com.example.R
 import com.example.ai.AiCapabilityTier
 import com.example.ai.AiFeatureType
 import com.example.ai.AiModelConfig
@@ -24,7 +26,7 @@ import com.example.data.QuoteStatus
 import com.example.data.ScopeCraftRepository
 import com.example.data.TradeTemplateType
 import com.example.data.WalkthroughStatus
-import com.example.domain.OfflineTradeCalculators
+import com.example.ui.defaultScopeExclusions
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Schema
@@ -136,7 +138,9 @@ interface WalkthroughBackendGateway {
  * Loads captured photos or video thumbnails from local file paths and upgrades pending
  * offline walkthroughs into structured AI estimates with Tier 1 -> Tier 2 rate-limit cascade.
  */
-class FirebaseAiWalkthroughBackendGateway : WalkthroughBackendGateway {
+class FirebaseAiWalkthroughBackendGateway(
+    private val context: Context? = null
+) : WalkthroughBackendGateway {
 
     private val estimateResponseSchema = Schema.obj(
         properties = mapOf(
@@ -286,9 +290,9 @@ class FirebaseAiWalkthroughBackendGateway : WalkthroughBackendGateway {
             materialTier = materialTier,
             status = if (usedEcoLite) QuoteStatus.TEXT_AI_FALLBACK else QuoteStatus.AI_GENERATED,
             bannerNote = if (usedEcoLite) {
-                "Background synced via Eco Lite (${AiModelConfig.ECONOMY_LITE_MODEL})"
+                context?.getString(R.string.banner_bg_synced_eco) ?: "Background synced • Eco Lite AI"
             } else {
-                "Background synced via Primary AI (${AiModelConfig.PRIMARY_REASONING_MODEL})"
+                context?.getString(R.string.banner_bg_synced_primary) ?: "Background synced • Primary AI"
             }
         )
     }
@@ -312,17 +316,7 @@ class FirebaseAiWalkthroughBackendGateway : WalkthroughBackendGateway {
                 loaded.add(scaleBitmap(bitmap, AiModelConfig.MAX_UPLOAD_BITMAP_DIMENSION_PX))
             }
         }
-        if (loaded.isNotEmpty()) return loaded
-
-        return listOf(
-            OfflineTradeCalculators.renderSyntheticJobsiteFrame(
-                scenarioTitle = walkthrough.title.ifBlank { "Queued Walkthrough" },
-                lengthFt = lengthFt,
-                widthFt = widthFt,
-                ceilingFt = ceilingFt,
-                scopeLabels = walkthrough.scopeChips
-            )
-        )
+        return loaded
     }
 
     private fun extractVideoFrame(videoPath: String): Bitmap? {
@@ -368,15 +362,17 @@ class FirebaseAiWalkthroughBackendGateway : WalkthroughBackendGateway {
         val fallbackWidth = walkthrough.width.roundToInt().coerceIn(4, 80)
         val fallbackHeight = walkthrough.height.roundToInt().coerceIn(7, 20)
 
+        val defaultTitle = context?.getString(R.string.bg_synced_default_title) ?: "Synced Walkthrough Quote"
         val title = json.optString("projectTitle", walkthrough.title)
-            .ifBlank { walkthrough.title.ifBlank { "Synced Walkthrough Quote" } }
+            .ifBlank { walkthrough.title.ifBlank { defaultTitle } }
         val inferredL = json.optInt("inferredLengthFt", fallbackLength).coerceIn(4, 80)
         val inferredW = json.optInt("inferredWidthFt", fallbackWidth).coerceIn(4, 80)
         val inferredH = json.optInt("inferredCeilingFt", fallbackHeight).coerceIn(7, 20)
-        val summary = json.optString(
-            "surfaceInspectionSummary",
-            "Background-synced walkthrough estimate."
-        )
+        val defaultSummary = context?.getString(R.string.bg_synced_default_summary)
+            ?: "Background-synced walkthrough estimate."
+        val summary = json.optString("surfaceInspectionSummary", defaultSummary)
+            .ifBlank { defaultSummary }
+        val defaultItemName = context?.getString(R.string.default_scope_item_name) ?: "Scope Item"
 
         val lineItemsArray = json.optJSONArray("lineItems")
         val parsedItems = mutableListOf<QuoteLineItem>()
@@ -399,7 +395,7 @@ class FirebaseAiWalkthroughBackendGateway : WalkthroughBackendGateway {
                 parsedItems.add(
                     QuoteLineItem(
                         id = UUID.randomUUID().toString(),
-                        name = obj.optString("name", "Scope Item").ifBlank { "Scope Item" },
+                        name = obj.optString("name", defaultItemName).ifBlank { defaultItemName },
                         category = if (category == "LABOR") "LABOR" else "MATERIAL",
                         skuCode = skuCode,
                         quantity = ((rawQty * 10.0).roundToInt() / 10.0).coerceAtLeast(0.5),
@@ -419,14 +415,16 @@ class FirebaseAiWalkthroughBackendGateway : WalkthroughBackendGateway {
             throw IllegalStateException("Backend sync returned zero line items")
         }
 
+        val fallbackExclusions = context?.let { defaultScopeExclusions(it).take(4) }
+            ?: DEFAULT_SCOPE_EXCLUSIONS.take(4)
         val exclusionsArray = json.optJSONArray("scopeExclusions")
         val exclusions = if (exclusionsArray != null && exclusionsArray.length() > 0) {
             (0 until exclusionsArray.length())
                 .map { exclusionsArray.optString(it, "").trim() }
                 .filter { it.isNotBlank() }
-                .ifEmpty { DEFAULT_SCOPE_EXCLUSIONS.take(4) }
+                .ifEmpty { fallbackExclusions }
         } else {
-            DEFAULT_SCOPE_EXCLUSIONS.take(4)
+            fallbackExclusions
         }
 
         val now = System.currentTimeMillis()

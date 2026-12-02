@@ -66,6 +66,7 @@ import com.example.ai.UsageQuotaSnapshot
 import com.example.billing.BillingConnectionStatus
 import com.example.billing.ProBillingState
 import com.example.donation.findActivity
+import com.example.ui.localizedResetCountdown
 
 @Composable
 fun UpgradeToProScreen(
@@ -160,6 +161,7 @@ private fun ValueReceiptCard(
     isProActive: Boolean,
     totalSavedQuotes: Int
 ) {
+    val context = LocalContext.current
     val outlineColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
     val notchColor = MaterialTheme.colorScheme.background
     val bonusTotal = quota.bonusGraceCredits + quota.purchasedPackCredits
@@ -353,7 +355,7 @@ private fun ValueReceiptCard(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = stringResource(R.string.resets_in_format, quota.resetCountdownText()),
+                            text = stringResource(R.string.resets_in_format, quota.localizedResetCountdown(context)),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

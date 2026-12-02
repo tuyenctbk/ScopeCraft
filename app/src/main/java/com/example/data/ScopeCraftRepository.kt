@@ -21,31 +21,6 @@ class ScopeCraftRepository(
         val existingCatalog = dao.getAllPriceBookItems()
         if (existingCatalog.isEmpty()) {
             dao.insertPriceBookItems(ScopeCraftDatabase.defaultPriceBookCatalog())
-            ScopeCraftDatabase.defaultSampleQuotes().forEach { sample ->
-                val quoteId = dao.insertQuote(sample)
-                val samplePaths = sample.parseCapturedFrames().mapIndexed { index, _ ->
-                    "captures/sample_walkthrough_frame_${index + 1}.jpg"
-                }
-                jobWalkthroughDao.insertWalkthrough(
-                    JobWalkthrough(
-                        timestamp = sample.createdAt,
-                        status = WalkthroughStatus.READY,
-                        filePaths = JobWalkthrough.encodeFilePaths(samplePaths),
-                        transcript = sample.voiceTranscript,
-                        length = sample.lengthFt.toFloat(),
-                        width = sample.widthFt.toFloat(),
-                        height = sample.ceilingHeightFt.toFloat(),
-                        title = sample.title,
-                        clientName = sample.clientName,
-                        jobAddress = sample.jobAddress,
-                        tradeType = sample.tradeType,
-                        captureTier = sample.captureTier,
-                        measurementSource = sample.dimensionSource,
-                        scopeChips = sample.parseScopeChips(),
-                        linkedQuoteId = quoteId
-                    )
-                )
-            }
         }
     }
 
@@ -132,8 +107,8 @@ class ScopeCraftRepository(
                     proPrice = newStandardPrice * 1.28,
                     customOverridePrice = newStandardPrice,
                     isCustomOverride = true,
-                    coverageInfo = "Contractor Custom Price Book Item",
-                    supplierReference = "Saved Custom Supply House Price"
+                    coverageInfo = "",
+                    supplierReference = ""
                 )
             )
         }

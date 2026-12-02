@@ -69,6 +69,8 @@ import com.example.ui.ScopeCraftViewModel
 import com.example.ui.components.FinishPreviewCard
 import com.example.ui.components.PostTaskSupportCard
 import com.example.ui.labelRes
+import com.example.ui.lineItemCategoryLabelRes
+import com.example.ui.localizedUnit
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -114,7 +116,7 @@ fun SendAndCloseScreen(
     }
     val tierLabel = stringResource(tierEnum.labelRes())
     val dateFormatted = remember(quote.updatedAt) {
-        SimpleDateFormat("MMM dd, yyyy", Locale.US).format(Date(quote.updatedAt))
+        SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(quote.updatedAt))
     }
     var pdfStatusText by remember(quote.id) { mutableStateOf<String?>(null) }
     var completedTaskThisVisit by remember(quote.id) { mutableStateOf(false) }
@@ -372,8 +374,10 @@ fun SendAndCloseScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                val companyHeader = profile.companyName.trim()
+                                    .ifBlank { stringResource(R.string.default_company_name) }
                                 Text(
-                                    text = profile.companyName.uppercase(Locale.US),
+                                    text = companyHeader.uppercase(Locale.getDefault()),
                                     style = MaterialTheme.typography.titleLarge,
                                     color = Color.White,
                                     maxLines = 1,
@@ -395,11 +399,17 @@ fun SendAndCloseScreen(
                                     )
                                 }
                             }
-                            Text(
-                                text = "${profile.contractorName} • ${profile.phone} • ${profile.licenseNumber}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFCBD5E1)
-                            )
+                            val contractorSubline = listOf(profile.contractorName, profile.phone, profile.licenseNumber)
+                                .map { it.trim() }
+                                .filter { it.isNotEmpty() }
+                                .joinToString(" • ")
+                            if (contractorSubline.isNotEmpty()) {
+                                Text(
+                                    text = contractorSubline,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFCBD5E1)
+                                )
+                            }
                             Text(
                                 text = stringResource(R.string.proposal_valid_format, dateFormatted),
                                 style = MaterialTheme.typography.labelSmall,
@@ -424,13 +434,24 @@ fun SendAndCloseScreen(
                                     style = MaterialTheme.typography.titleLarge,
                                     color = Color(0xFF0F172A)
                                 )
+                                val clientMetaLine = listOf(quote.clientName.trim(), quote.jobAddress.trim())
+                                    .filter { it.isNotEmpty() }
+                                    .joinToString(" • ")
+                                if (clientMetaLine.isNotEmpty()) {
+                                    Text(
+                                        text = clientMetaLine,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFF475569)
+                                    )
+                                }
                                 Text(
-                                    text = "${quote.clientName} • ${quote.jobAddress}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF475569)
-                                )
-                                Text(
-                                    text = "${quote.lengthFt}'×${quote.widthFt}' (${quote.ceilingHeightFt}' H) • $tierLabel",
+                                    text = stringResource(
+                                        R.string.proposal_room_dims_format,
+                                        quote.lengthFt,
+                                        quote.widthFt,
+                                        quote.ceilingHeightFt,
+                                        tierLabel
+                                    ),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = Color(0xFF0F172A)
                                 )
@@ -440,6 +461,8 @@ fun SendAndCloseScreen(
 
                             // Itemized Lines
                             items.forEach { line ->
+                                val categoryDisplay = stringResource(lineItemCategoryLabelRes(line.category))
+                                val unitDisplay = localizedUnit(context, line.unit)
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -456,9 +479,9 @@ fun SendAndCloseScreen(
                                             text = String.format(
                                                 Locale.US,
                                                 "%s • %.1f %s @ $%.2f",
-                                                line.category,
+                                                categoryDisplay,
                                                 line.quantity,
-                                                line.unit,
+                                                unitDisplay,
                                                 line.unitPrice
                                             ),
                                             style = MaterialTheme.typography.labelSmall,

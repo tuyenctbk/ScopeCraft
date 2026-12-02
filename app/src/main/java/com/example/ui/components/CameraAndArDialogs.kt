@@ -247,7 +247,12 @@ fun ArCornerTapMeasureDialog(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            text = "${tappedPoints.size}/3 • ${computedLengthFt}' × ${computedWidthFt}'",
+                            text = stringResource(
+                                R.string.ar_points_dims_format,
+                                tappedPoints.size,
+                                computedLengthFt,
+                                computedWidthFt
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = Color(0xFF00D4F5),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)

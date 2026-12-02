@@ -15,6 +15,8 @@ import com.example.data.ContractorProfileEntity
 import com.example.data.MaterialQualityTier
 import com.example.data.QuoteEntity
 import com.example.ui.labelRes
+import com.example.ui.lineItemCategoryLabelRes
+import com.example.ui.localizedUnit
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -50,12 +52,14 @@ object QuotePdfExporter {
                 pdfFile
             )
 
+            val companyDisplay = profile.companyName.trim()
+                .ifBlank { context.getString(R.string.default_company_name) }
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
                 putExtra(Intent.EXTRA_STREAM, uri)
                 putExtra(
                     Intent.EXTRA_SUBJECT,
-                    context.getString(R.string.pdf_share_subject_format, quote.title, profile.companyName)
+                    context.getString(R.string.pdf_share_subject_format, quote.title, companyDisplay)
                 )
                 putExtra(
                     Intent.EXTRA_TEXT,
@@ -129,7 +133,15 @@ object QuotePdfExporter {
         }
         val totalBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFF7ED") }
 
-        val dateStr = SimpleDateFormat("MMM dd, yyyy", Locale.US).format(Date(quote.updatedAt))
+        val dateStr = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(quote.updatedAt))
+        val companyDisplay = profile.companyName.trim()
+            .ifBlank { context.getString(R.string.default_company_name) }
+        val contractorDisplay = profile.contractorName.trim()
+            .ifBlank { context.getString(R.string.default_contractor_name) }
+        val contractorMeta = listOf(profile.contractorName, profile.phone, profile.licenseNumber)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString(" • ")
         var pageNumber = 1
         var currentPage = pdfDocument.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create())
         var canvas: Canvas = currentPage.canvas
@@ -154,7 +166,7 @@ object QuotePdfExporter {
             canvas.drawText(
                 context.getString(
                     R.string.pdf_continuation_header_format,
-                    profile.companyName.uppercase(Locale.US).take(36),
+                    companyDisplay.uppercase(Locale.getDefault()).take(36),
                     1000 + quote.id,
                     pageNumber
                 ),
@@ -168,17 +180,19 @@ object QuotePdfExporter {
         // Page 1 Header
         canvas.drawRect(0f, 0f, pageWidth.toFloat(), 96f, headerBgPaint)
         canvas.drawRect(0f, 92f, pageWidth.toFloat(), 96f, amberAccentPaint)
-        canvas.drawText(profile.companyName.uppercase(Locale.US).take(40), leftMargin, 38f, titlePaint)
-        canvas.drawText(
-            "${profile.contractorName} • ${profile.phone} • ${profile.licenseNumber}".take(86),
-            leftMargin,
-            58f,
-            subHeaderPaint
-        )
+        canvas.drawText(companyDisplay.uppercase(Locale.getDefault()).take(40), leftMargin, 38f, titlePaint)
+        if (contractorMeta.isNotEmpty()) {
+            canvas.drawText(
+                contractorMeta.take(86),
+                leftMargin,
+                58f,
+                subHeaderPaint
+            )
+        }
         canvas.drawText(
             context.getString(R.string.pdf_header_meta_format, 1000 + quote.id, dateStr),
             leftMargin,
-            76f,
+            if (contractorMeta.isNotEmpty()) 76f else 62f,
             subHeaderPaint
         )
 
@@ -190,9 +204,11 @@ object QuotePdfExporter {
             sectionTitlePaint
         )
         y += 16f
-        val clientPhoneDisplay = quote.clientPhone.ifBlank { "—" }
+        val clientNameDisplay = quote.clientName.trim().ifBlank { context.getString(R.string.default_client_name) }
+        val clientPhoneDisplay = quote.clientPhone.trim().ifBlank { "—" }
+        val jobAddressDisplay = quote.jobAddress.trim().ifBlank { "—" }
         canvas.drawText(
-            context.getString(R.string.pdf_client_format, quote.clientName, clientPhoneDisplay, quote.jobAddress).take(96),
+            context.getString(R.string.pdf_client_format, clientNameDisplay, clientPhoneDisplay, jobAddressDisplay).take(96),
             leftMargin,
             y,
             bodyPaint
@@ -225,9 +241,11 @@ object QuotePdfExporter {
                 y = drawTableHeader(y)
             }
             val truncatedName = if (item.name.length > 44) item.name.take(42) + "..." else item.name
+            val localizedCategory = context.getString(lineItemCategoryLabelRes(item.category))
+            val unitLabel = localizedUnit(context, item.unit)
             canvas.drawText(truncatedName, 44f, y, boldBodyPaint)
-            canvas.drawText(item.category, 322f, y, bodyPaint)
-            canvas.drawText(String.format(Locale.US, "%.1f %s", item.quantity, item.unit), 392f, y, bodyPaint)
+            canvas.drawText(localizedCategory.take(10), 322f, y, bodyPaint)
+            canvas.drawText(String.format(Locale.US, "%.1f %s", item.quantity, unitLabel), 392f, y, bodyPaint)
             canvas.drawText(String.format(Locale.US, "$%,.2f", item.unitPrice), 495f, y, rightBodyPaint)
             canvas.drawText(String.format(Locale.US, "$%,.2f", item.lineTotal), 570f, y, rightBoldPaint)
             y += 12f
@@ -309,7 +327,7 @@ object QuotePdfExporter {
         canvas.drawLine(330f, sigY, 566f, sigY, dividerPaint)
         canvas.drawText(context.getString(R.string.pdf_sig_homeowner), leftMargin, sigY + 14f, bodyPaint)
         canvas.drawText(
-            context.getString(R.string.pdf_sig_contractor_format, profile.contractorName).take(42),
+            context.getString(R.string.pdf_sig_contractor_format, contractorDisplay).take(42),
             330f,
             sigY + 14f,
             bodyPaint
@@ -346,8 +364,15 @@ object QuotePdfExporter {
         val items = quote.parseLineItems()
         val tierEnum = runCatching { MaterialQualityTier.valueOf(quote.materialTier) }.getOrDefault(MaterialQualityTier.STANDARD)
         val tierLabel = context?.getString(tierEnum.labelRes()) ?: tierEnum.label
-        val header = context?.getString(R.string.sms_quote_header_format, profile.companyName.uppercase(Locale.US))
-            ?: "QUOTE: ${profile.companyName.uppercase(Locale.US)}"
+        val companyDisplay = profile.companyName.trim().ifBlank {
+            context?.getString(R.string.default_company_name) ?: "ScopeCraft Estimate"
+        }
+        val contractorDisplay = profile.contractorName.trim().ifBlank {
+            context?.getString(R.string.default_contractor_name) ?: "Contractor"
+        }
+        val phoneDisplay = profile.phone.trim().ifBlank { "—" }
+        val header = context?.getString(R.string.sms_quote_header_format, companyDisplay.uppercase(Locale.getDefault()))
+            ?: "QUOTE: ${companyDisplay.uppercase(Locale.US)}"
         val totalLine = context?.getString(R.string.sms_quote_total_format, quote.grandTotal)
             ?: String.format(Locale.US, "TOTAL: $%.2f", quote.grandTotal)
         val matLine = context?.getString(R.string.proposal_materials_format, quote.materialMarkupPercent.toInt())
@@ -360,24 +385,37 @@ object QuotePdfExporter {
         val approveLine = context?.getString(
             R.string.sms_quote_approve_format,
             1000 + quote.id,
-            profile.contractorName,
-            profile.phone
-        ) ?: "APPROVE #SC-${1000 + quote.id} • ${profile.contractorName} (${profile.phone})"
+            contractorDisplay,
+            phoneDisplay
+        ) ?: "APPROVE #SC-${1000 + quote.id} • $contractorDisplay ($phoneDisplay)"
+        val clientAddressLine = listOf(quote.clientName.trim(), quote.jobAddress.trim())
+            .filter { it.isNotEmpty() }
+            .joinToString(" • ")
+        val dimsLine = context?.getString(
+            R.string.proposal_room_dims_format,
+            quote.lengthFt,
+            quote.widthFt,
+            quote.ceilingHeightFt,
+            tierLabel
+        ) ?: "${quote.lengthFt}'×${quote.widthFt}' (${quote.ceilingHeightFt}' H) • $tierLabel"
 
         return buildString {
             appendLine(header)
             appendLine(quote.title)
-            appendLine("${quote.clientName} • ${quote.jobAddress}")
-            appendLine("${quote.lengthFt}'×${quote.widthFt}' (${quote.ceilingHeightFt}' H) • $tierLabel")
+            if (clientAddressLine.isNotEmpty()) {
+                appendLine(clientAddressLine)
+            }
+            appendLine(dimsLine)
             appendLine("----------------")
             items.forEach { item ->
+                val unitLabel = context?.let { localizedUnit(it, item.unit) } ?: item.unit
                 appendLine(
                     String.format(
                         Locale.US,
                         "• %s (%.1f %s): $%.2f",
                         item.name,
                         item.quantity,
-                        item.unit,
+                        unitLabel,
                         item.lineTotal
                     )
                 )

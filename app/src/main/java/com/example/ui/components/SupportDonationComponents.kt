@@ -404,7 +404,11 @@ fun SupportDonationDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        DonationActions.copyToClipboard(context, "PayPal", payPalUrl)
+                                        DonationActions.copyToClipboard(
+                                            context,
+                                            context.getString(R.string.donate_tab_paypal),
+                                            payPalUrl
+                                        )
                                         onShowMessage(context.getString(R.string.donate_link_copied))
                                     }
                                     .testTag("donate_paypal_copy_box")
@@ -440,7 +444,11 @@ fun SupportDonationDialog(
                             ) {
                                 Button(
                                     onClick = {
-                                        val opened = DonationActions.openUrlOrCopyFallback(context, "PayPal", payPalUrl)
+                                        val opened = DonationActions.openUrlOrCopyFallback(
+                                            context,
+                                            context.getString(R.string.donate_tab_paypal),
+                                            payPalUrl
+                                        )
                                         if (!opened) {
                                             onShowMessage(context.getString(R.string.donate_link_copied))
                                         }
@@ -519,7 +527,11 @@ fun SupportDonationDialog(
                             ) {
                                 Button(
                                     onClick = {
-                                        val opened = DonationActions.openUrlOrCopyFallback(context, "Ko-fi", koFiUrl)
+                                        val opened = DonationActions.openUrlOrCopyFallback(
+                                            context,
+                                            context.getString(R.string.donate_tab_kofi),
+                                            koFiUrl
+                                        )
                                         if (!opened) {
                                             onShowMessage(context.getString(R.string.donate_link_copied))
                                         }
@@ -536,7 +548,11 @@ fun SupportDonationDialog(
                                 }
                                 OutlinedButton(
                                     onClick = {
-                                        DonationActions.copyToClipboard(context, "Ko-fi", koFiUrl)
+                                        DonationActions.copyToClipboard(
+                                            context,
+                                            context.getString(R.string.donate_tab_kofi),
+                                            koFiUrl
+                                        )
                                         onShowMessage(context.getString(R.string.donate_link_copied))
                                     },
                                     modifier = Modifier

@@ -79,6 +79,12 @@ import com.example.engagement.InAppSuggestionType
 import com.example.ui.ScopeCraftViewModel
 import com.example.ui.components.AppStoreActions
 import com.example.ui.components.SettingsSupportDevelopmentCard
+import com.example.ui.labelRes
+import com.example.ui.localizedCoverage
+import com.example.ui.localizedName
+import com.example.ui.localizedResetCountdown
+import com.example.ui.localizedSupplier
+import com.example.ui.localizedUnit
 import com.example.ui.shortLabelRes
 import java.util.Locale
 
@@ -114,9 +120,13 @@ fun PriceBookSettingsScreen(
         priceBook.filter { item ->
             val matchesTrade = selectedTradeFilter == null || item.tradeCategory == selectedTradeFilter
             val q = searchQuery.trim().lowercase()
+            val localizedItemName = item.localizedName(context).lowercase()
+            val localizedSupplierName = item.localizedSupplier(context).lowercase()
             val matchesQuery = q.isEmpty() ||
+                localizedItemName.contains(q) ||
                 item.name.lowercase().contains(q) ||
                 item.skuCode.lowercase().contains(q) ||
+                localizedSupplierName.contains(q) ||
                 item.supplierReference.lowercase().contains(q)
             matchesTrade && matchesQuery
         }
@@ -256,7 +266,7 @@ fun PriceBookSettingsScreen(
                                     Text(
                                         text = stringResource(
                                             R.string.subtitle_quota_reset_format,
-                                            quota.resetCountdownText(),
+                                            quota.localizedResetCountdown(context),
                                             quota.offlineBuiltCount
                                         ),
                                         style = MaterialTheme.typography.bodySmall,
@@ -496,6 +506,7 @@ fun PriceBookSettingsScreen(
                             value = companyName,
                             onValueChange = { companyName = it },
                             label = { Text(stringResource(R.string.label_company_name)) },
+                            placeholder = { Text(stringResource(R.string.placeholder_company_name)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -505,6 +516,7 @@ fun PriceBookSettingsScreen(
                                 value = contractorName,
                                 onValueChange = { contractorName = it },
                                 label = { Text(stringResource(R.string.label_name)) },
+                                placeholder = { Text(stringResource(R.string.placeholder_contractor_name)) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
@@ -512,6 +524,7 @@ fun PriceBookSettingsScreen(
                                 value = phone,
                                 onValueChange = { phone = it },
                                 label = { Text(stringResource(R.string.label_phone)) },
+                                placeholder = { Text(stringResource(R.string.placeholder_phone)) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
@@ -521,6 +534,7 @@ fun PriceBookSettingsScreen(
                             value = license,
                             onValueChange = { license = it },
                             label = { Text(stringResource(R.string.label_license)) },
+                            placeholder = { Text(stringResource(R.string.placeholder_license)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -733,9 +747,10 @@ fun PriceBookSettingsScreen(
                                 }
                                 if (showEventLog && recentEvents.isNotEmpty()) {
                                     recentEvents.takeLast(6).asReversed().forEach { ev ->
+                                        val eventTitle = stringResource(ev.type.labelRes())
                                         val suffix = if (ev.detail.isNotBlank()) " (${ev.detail})" else ""
                                         Text(
-                                            text = "• ${ev.type.name}$suffix",
+                                            text = "• $eventTitle$suffix",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
@@ -844,13 +859,13 @@ fun PriceBookSettingsScreen(
                                     }
                                 }
                                 Text(
-                                    text = sku.name,
+                                    text = sku.localizedName(context),
                                     style = MaterialTheme.typography.titleSmall,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${sku.coverageInfo} • ${sku.supplierReference}",
+                                    text = "${sku.localizedCoverage(context)} • ${sku.localizedSupplier(context)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -875,7 +890,11 @@ fun PriceBookSettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = stringResource(R.string.price_standard_format, sku.standardPrice, sku.unit),
+                                text = stringResource(
+                                    R.string.price_standard_format,
+                                    sku.standardPrice,
+                                    localizedUnit(context, sku.unit)
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -909,6 +928,7 @@ private fun EditPriceBookSkuDialog(
     onReset: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     var priceText by remember { mutableStateOf(String.format(Locale.US, "%.2f", item.standardPrice)) }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -935,9 +955,9 @@ private fun EditPriceBookSkuDialog(
                     }
                 }
 
-                Text(item.name, style = MaterialTheme.typography.titleSmall)
+                Text(item.localizedName(context), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    text = "${item.skuCode} • ${item.unit}",
+                    text = "${item.skuCode} • ${localizedUnit(context, item.unit)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary
                 )

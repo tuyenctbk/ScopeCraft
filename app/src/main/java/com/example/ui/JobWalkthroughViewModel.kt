@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.data.JobWalkthrough
 import com.example.data.JobWalkthroughDao
 import com.example.data.WalkthroughStatus
@@ -25,7 +26,8 @@ sealed interface JobWalkthroughUiState {
 
 class JobWalkthroughViewModel(
     private val jobWalkthroughDao: JobWalkthroughDao,
-    private val onPendingWalkthroughSaved: (() -> Unit)? = null
+    private val onPendingWalkthroughSaved: (() -> Unit)? = null,
+    private val appContext: Context? = null
 ) : ViewModel() {
 
     val walkthroughs: StateFlow<List<JobWalkthrough>> = jobWalkthroughDao
@@ -41,7 +43,13 @@ class JobWalkthroughViewModel(
         .observeAllWalkthroughs()
         .map<List<JobWalkthrough>, JobWalkthroughUiState> { JobWalkthroughUiState.Success(it) }
         .catch { error ->
-            emit(JobWalkthroughUiState.Error(error.localizedMessage ?: "Failed to load walkthroughs"))
+            emit(
+                JobWalkthroughUiState.Error(
+                    error.localizedMessage
+                        ?: appContext?.getString(R.string.err_walkthrough_load)
+                        ?: "Failed to load walkthroughs"
+                )
+            )
         }
         .stateIn(
             scope = viewModelScope,
@@ -62,7 +70,9 @@ class JobWalkthroughViewModel(
                     onPendingWalkthroughSaved?.invoke()
                 }
             }.onFailure { error ->
-                _lastError.value = error.localizedMessage ?: "Failed to save walkthrough"
+                _lastError.value = error.localizedMessage
+                    ?: appContext?.getString(R.string.err_walkthrough_save)
+                    ?: "Failed to save walkthrough"
             }
         }
     }
@@ -81,7 +91,9 @@ class JobWalkthroughViewModel(
                     timestamp = System.currentTimeMillis()
                 )
             }.onFailure { error ->
-                _lastError.value = error.localizedMessage ?: "Failed to update walkthrough status"
+                _lastError.value = error.localizedMessage
+                    ?: appContext?.getString(R.string.err_walkthrough_update)
+                    ?: "Failed to update walkthrough status"
             }
         }
     }
@@ -91,7 +103,9 @@ class JobWalkthroughViewModel(
             runCatching {
                 jobWalkthroughDao.deleteWalkthrough(walkthrough)
             }.onFailure { error ->
-                _lastError.value = error.localizedMessage ?: "Failed to delete walkthrough"
+                _lastError.value = error.localizedMessage
+                    ?: appContext?.getString(R.string.err_walkthrough_delete)
+                    ?: "Failed to delete walkthrough"
             }
         }
     }
@@ -101,7 +115,9 @@ class JobWalkthroughViewModel(
             runCatching {
                 jobWalkthroughDao.deleteWalkthroughById(id)
             }.onFailure { error ->
-                _lastError.value = error.localizedMessage ?: "Failed to delete walkthrough"
+                _lastError.value = error.localizedMessage
+                    ?: appContext?.getString(R.string.err_walkthrough_delete)
+                    ?: "Failed to delete walkthrough"
             }
         }
     }
@@ -120,7 +136,7 @@ class JobWalkthroughViewModel(
                 val triggerSync: (() -> Unit)? = appContext?.let { ctx ->
                     { WalkthroughSyncScheduler.enqueuePendingSync(ctx, forceReplace = false) }
                 }
-                return JobWalkthroughViewModel(jobWalkthroughDao, triggerSync) as T
+                return JobWalkthroughViewModel(jobWalkthroughDao, triggerSync, appContext?.applicationContext) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }

@@ -27,7 +27,6 @@ import com.example.billing.ProBillingManager
 import com.example.billing.ProBillingState
 import com.example.data.CaptureTier
 import com.example.data.ContractorProfileEntity
-import com.example.data.DEFAULT_SCOPE_EXCLUSIONS
 import com.example.data.DimensionSource
 import com.example.data.JOBSITE_SCOPE_CHIPS
 import com.example.data.JobWalkthrough
@@ -40,8 +39,6 @@ import com.example.data.RoomPreset
 import com.example.data.ScopeCraftRepository
 import com.example.data.TradeTemplateType
 import com.example.data.WalkthroughStatus
-import com.example.domain.DEMO_WALKTHROUGH_SCENARIOS
-import com.example.domain.JobsiteWalkthroughScenario
 import com.example.domain.OfflineTradeCalculators
 import com.example.donation.DonationTipTier
 import com.example.engagement.AppEventType
@@ -105,20 +102,20 @@ sealed interface AiGenerationState {
 }
 
 data class CaptureDraftState(
-    val title: String = "Guest Bedroom Wall Skim & Repaint",
-    val clientName: String = "Elena Rostova",
-    val clientPhone: String = "(512) 555-0182",
-    val jobAddress: String = "2914 Barton Creek Blvd, Austin TX",
+    val title: String = "",
+    val clientName: String = "",
+    val clientPhone: String = "",
+    val jobAddress: String = "",
     val tradeType: TradeTemplateType = TradeTemplateType.INTERIOR_PAINT,
     val captureTier: CaptureTier = CaptureTier.VIDEO_WALKTHROUGH,
-    val lengthFt: Int = 14,
+    val lengthFt: Int = 12,
     val widthFt: Int = 12,
     val ceilingHeightFt: Int = 8,
-    val dimensionSource: DimensionSource = DimensionSource.AI_VISUAL_EST,
+    val dimensionSource: DimensionSource = DimensionSource.MANUAL_STEPPER,
     val materialTier: MaterialQualityTier = MaterialQualityTier.STANDARD,
-    val voiceTranscript: String = DEMO_WALKTHROUGH_SCENARIOS.first().transcript,
-    val selectedScopeChips: List<String> = DEMO_WALKTHROUGH_SCENARIOS.first().scopeChips,
-    val capturedFrameLabels: List<String> = DEMO_WALKTHROUGH_SCENARIOS.first().frameDescriptions,
+    val voiceTranscript: String = "",
+    val selectedScopeChips: List<String> = emptyList(),
+    val capturedFrameLabels: List<String> = emptyList(),
     val capturedBitmaps: List<Bitmap> = emptyList(),
     val recordedVideoPath: String? = null,
     val recordedVideoDurationSec: Int = 0,
@@ -511,34 +508,6 @@ class ScopeCraftViewModel(
     }
 
     // --- Capture Hub Updates ---
-    fun loadWalkthroughScenario(scenario: JobsiteWalkthroughScenario) {
-        val syntheticFrame = OfflineTradeCalculators.renderSyntheticJobsiteFrame(
-            scenarioTitle = scenario.title,
-            lengthFt = scenario.lengthFt,
-            widthFt = scenario.widthFt,
-            ceilingFt = scenario.ceilingFt,
-            scopeLabels = scenario.scopeChips
-        )
-        _captureDraft.update {
-            it.copy(
-                title = scenario.title,
-                clientName = scenario.clientName,
-                clientPhone = scenario.clientPhone,
-                jobAddress = scenario.jobAddress,
-                tradeType = scenario.tradeType,
-                lengthFt = scenario.lengthFt,
-                widthFt = scenario.widthFt,
-                ceilingHeightFt = scenario.ceilingFt,
-                dimensionSource = DimensionSource.AI_VISUAL_EST,
-                voiceTranscript = scenario.transcript,
-                selectedScopeChips = scenario.scopeChips,
-                capturedFrameLabels = scenario.frameDescriptions,
-                capturedBitmaps = listOf(syntheticFrame)
-            )
-        }
-        _statusBannerMessage.value = UiText(R.string.msg_loaded_format, listOf(scenario.title))
-    }
-
     fun updateCaptureTier(tier: CaptureTier) {
         _captureDraft.update { it.copy(captureTier = tier) }
     }
@@ -683,16 +652,9 @@ class ScopeCraftViewModel(
                         if (saved) add(file.absolutePath)
                     }
                 }
-                if (isEmpty()) {
-                    if (draft.captureTier == CaptureTier.VIDEO_WALKTHROUGH) {
-                        add("captures/walkthrough_${ts}_480p.mp4")
-                    }
-                    draft.capturedFrameLabels.forEachIndexed { index, _ ->
-                        add("captures/frame_${ts}_$index.jpg")
-                    }
-                }
             }
         }
+        val tradeShortLabel = appContext.getString(draft.tradeType.shortLabelRes())
         return JobWalkthrough(
             timestamp = ts,
             status = status,
@@ -701,7 +663,9 @@ class ScopeCraftViewModel(
             length = draft.lengthFt.toFloat(),
             width = draft.widthFt.toFloat(),
             height = draft.ceilingHeightFt.toFloat(),
-            title = draft.title.ifBlank { "${draft.tradeType.shortLabel} Walkthrough" },
+            title = draft.title.trim().ifBlank {
+                appContext.getString(R.string.calc_default_walkthrough_format, tradeShortLabel)
+            },
             clientName = draft.clientName,
             jobAddress = draft.jobAddress,
             tradeType = draft.tradeType.name,
@@ -823,27 +787,14 @@ class ScopeCraftViewModel(
                     .filter { it.id in draft.selectedScopeChips }
                     .joinToString(", ") { "${it.label} (${it.promptHint})" }
 
-                // Ensure at least one visual walkthrough frame bitmap is sent for multimodal inspection
-                val framesToAnalyze = if (draft.capturedBitmaps.isNotEmpty()) {
-                    draft.capturedBitmaps
-                } else {
-                    listOf(
-                        OfflineTradeCalculators.renderSyntheticJobsiteFrame(
-                            scenarioTitle = draft.title,
-                            lengthFt = draft.lengthFt,
-                            widthFt = draft.widthFt,
-                            ceilingFt = draft.ceilingHeightFt,
-                            scopeLabels = draft.selectedScopeChips
-                        )
-                    )
-                }
+                val framesToAnalyze = draft.capturedBitmaps
 
                 val promptText = """
                     You are ScopeCraft AI, an expert residential trade estimator for solo contractors.
-                    Analyze the attached jobsite walkthrough frame(s), the contractor's spoken walkthrough transcript, and the selected scope chips to build an accurate, itemized client quote.
+                    Analyze any attached jobsite walkthrough frame(s), the contractor's spoken walkthrough transcript, and the selected scope chips to build an accurate, itemized client quote.
                     
                     JOBSITE CONTEXT:
-                    - Project Title: ${draft.title}
+                    - Project Title: ${draft.title.ifBlank { "${draft.tradeType.shortLabel} — ${draft.lengthFt}x${draft.widthFt} Room" }}
                     - Trade Focus: ${draft.tradeType.title}
                     - Capture Mode: ${draft.captureTier.title}
                     - Room Dimensions (Contractor / Anchor Estimate): ${draft.lengthFt} ft Length x ${draft.widthFt} ft Width x ${draft.ceilingHeightFt} ft Ceiling Height
@@ -857,14 +808,22 @@ class ScopeCraftViewModel(
                     $catalogContext
                     
                     INSTRUCTIONS:
-                    1. Visually inspect the walkthrough frame(s) for surface conditions, drywall cracks, 80-inch door scale anchors, trim profile, and room proportions.
+                    1. Inspect any attached walkthrough frame(s) and notes for surface conditions, drywall cracks, trim profile, and room proportions.
                     2. Calculate realistic material quantities (e.g., 350-375 sq ft/gal per coat of paint, 32 sq ft per drywall sheet, perimeter + 10% waste for baseboards/shoe molding).
                     3. Include separate MATERIAL and LABOR line items. Set LABOR unit to "hrs" and unitPrice to ${profile.hourlyLaborRate}.
                     4. Include 4 clear scopeExclusions to protect the contractor from hidden damage or scope creep.
                 """.trimIndent()
 
                 val trimmedByok = quota.byokApiKey.trim()
-                var usedModelLabel = resolvedRoute.displayLabel
+                var usedModelLabel = when (resolvedRoute.tier) {
+                    AiCapabilityTier.ECONOMY_LITE_CLOUD -> appContext.getString(
+                        if (trimmedByok.isNotEmpty()) R.string.badge_byok_lite else R.string.badge_eco_lite
+                    )
+                    AiCapabilityTier.PRIMARY_CLOUD -> appContext.getString(
+                        if (trimmedByok.isNotEmpty()) R.string.badge_byok_direct else R.string.badge_primary_ai
+                    )
+                    AiCapabilityTier.LOCAL_DETERMINISTIC -> appContext.getString(R.string.banner_offline_calc_short)
+                }
 
                 suspend fun runEstimateCall(useLite: Boolean): String {
                     return if (trimmedByok.isNotEmpty()) {
@@ -877,12 +836,16 @@ class ScopeCraftViewModel(
                         )
                     } else {
                         val model = if (useLite) economyLiteEstimateModel else primaryEstimateModel
-                        val resp = model.generateContent(
-                            content {
-                                framesToAnalyze.forEach { bmp -> image(bmp) }
-                                text(promptText)
-                            }
-                        )
+                        val resp = if (framesToAnalyze.isNotEmpty()) {
+                            model.generateContent(
+                                content {
+                                    framesToAnalyze.forEach { bmp -> image(bmp) }
+                                    text(promptText)
+                                }
+                            )
+                        } else {
+                            model.generateContent(promptText)
+                        }
                         resp.text.orEmpty()
                     }
                 }
@@ -898,11 +861,9 @@ class ScopeCraftViewModel(
                     ) {
                         // Auto-Cascade Tier 1 -> Tier 2 (Economy Flash-Lite) on 429 RESOURCE_EXHAUSTED
                         quotaManager.recordCascadeToLite()
-                        usedModelLabel = if (trimmedByok.isNotEmpty()) {
-                            "BYOK Auto-Cascaded Eco Lite (${AiModelConfig.ECONOMY_LITE_MODEL})"
-                        } else {
-                            "Auto-Cascaded Eco Lite (${AiModelConfig.ECONOMY_LITE_MODEL})"
-                        }
+                        usedModelLabel = appContext.getString(
+                            if (trimmedByok.isNotEmpty()) R.string.banner_byok_eco_short else R.string.banner_eco_lite_short
+                        )
                         _aiState.value = AiGenerationState.Loading(UiText(R.string.ai_stage_cascading))
                         withTimeout(AiModelConfig.AI_TIMEOUT_MS) {
                             runEstimateCall(useLite = true)
@@ -916,13 +877,18 @@ class ScopeCraftViewModel(
                     throw IllegalStateException("Gemini returned an empty response.")
                 }
 
+                val bannerNote = if (framesToAnalyze.isNotEmpty()) {
+                    appContext.getString(R.string.banner_ai_generated_format, usedModelLabel, framesToAnalyze.size)
+                } else {
+                    appContext.getString(R.string.banner_ai_generated_text_format, usedModelLabel)
+                }
                 val parsedQuote = parseAiJsonToQuoteEntity(
                     jsonString = rawJson,
                     draft = draft,
                     profile = profile,
                     priceBook = catalog,
                     status = QuoteStatus.AI_GENERATED,
-                    bannerNote = appContext.getString(R.string.banner_ai_generated_format, usedModelLabel, framesToAnalyze.size)
+                    bannerNote = bannerNote
                 )
                 val createdQuote = if (existingQuote != null) {
                     parsedQuote.copy(
@@ -1148,7 +1114,8 @@ class ScopeCraftViewModel(
                 capturedFrames = draft.capturedFrameLabels,
                 priceBook = catalog,
                 statusOverride = status,
-                fallbackBanner = banner
+                fallbackBanner = banner,
+                context = appContext
             )
 
             val savedId = repository.saveQuote(quote)
@@ -1186,14 +1153,18 @@ class ScopeCraftViewModel(
         val json = JSONObject(jsonString)
         val priceMap = priceBook.associateBy { it.skuCode }
 
-        val title = json.optString("projectTitle", draft.title).ifBlank { draft.title }
+        val tradeLabel = appContext.getString(draft.tradeType.shortLabelRes())
+        val fallbackTitle = draft.title.trim().ifBlank {
+            appContext.getString(R.string.calc_default_title_format, tradeLabel, draft.lengthFt, draft.widthFt)
+        }
+        val title = json.optString("projectTitle", fallbackTitle).ifBlank { fallbackTitle }
         val inferredL = json.optInt("inferredLengthFt", draft.lengthFt).coerceIn(4, 80)
         val inferredW = json.optInt("inferredWidthFt", draft.widthFt).coerceIn(4, 80)
         val inferredH = json.optInt("inferredCeilingFt", draft.ceilingHeightFt).coerceIn(7, 20)
-        val inspectionSummary = json.optString(
-            "surfaceInspectionSummary",
-            "Analyzed jobsite walkthrough and computed material & labor breakdown."
-        )
+        val defaultSummary = appContext.getString(R.string.ai_default_inspection_summary)
+        val inspectionSummary = json.optString("surfaceInspectionSummary", defaultSummary)
+            .ifBlank { defaultSummary }
+        val defaultItemName = appContext.getString(R.string.default_scope_item_name)
 
         val lineItemsArray = json.optJSONArray("lineItems")
         val parsedItems = mutableListOf<QuoteLineItem>()
@@ -1216,7 +1187,7 @@ class ScopeCraftViewModel(
                 parsedItems.add(
                     QuoteLineItem(
                         id = UUID.randomUUID().toString(),
-                        name = obj.optString("name", "Scope Item").ifBlank { "Scope Item" },
+                        name = obj.optString("name", defaultItemName).ifBlank { defaultItemName },
                         category = if (category == "LABOR") "LABOR" else "MATERIAL",
                         skuCode = skuCode,
                         quantity = ((rawQty * 10.0).roundToInt() / 10.0).coerceAtLeast(0.5),
@@ -1238,14 +1209,15 @@ class ScopeCraftViewModel(
             throw IllegalStateException("Gemini AI returned zero line items. Retry or run the Offline Trade Calculator.")
         }
 
+        val fallbackExclusions = defaultScopeExclusions(appContext).take(4)
         val exclusionsArray = json.optJSONArray("scopeExclusions")
         val parsedExclusions = if (exclusionsArray != null && exclusionsArray.length() > 0) {
             (0 until exclusionsArray.length())
                 .map { exclusionsArray.optString(it, "").trim() }
                 .filter { it.isNotBlank() }
-                .ifEmpty { DEFAULT_SCOPE_EXCLUSIONS.take(4) }
+                .ifEmpty { fallbackExclusions }
         } else {
-            DEFAULT_SCOPE_EXCLUSIONS.take(4)
+            fallbackExclusions
         }
 
         // Keep AR or Preset measurements if user explicitly verified them; otherwise use AI inferred dimensions
@@ -1293,7 +1265,8 @@ class ScopeCraftViewModel(
                 newLengthFt = newLengthFt.coerceIn(4, 80),
                 newWidthFt = newWidthFt.coerceIn(4, 80),
                 newCeilingFt = newCeilingFt.coerceIn(7, 20),
-                newSource = source
+                newSource = source,
+                context = appContext
             )
             repository.saveQuote(rescaled)
             _activeQuote.value = rescaled
@@ -1604,7 +1577,13 @@ class ScopeCraftViewModel(
             dimensionSource = parsedDimSource,
             materialTier = parsedMatTier,
             voiceTranscript = queuedQuote.voiceTranscript.ifBlank {
-                "Queued offline walkthrough for ${queuedQuote.title} (${queuedQuote.lengthFt}x${queuedQuote.widthFt}x${queuedQuote.ceilingHeightFt} ft)."
+                appContext.getString(
+                    R.string.queued_walkthrough_transcript_format,
+                    queuedQuote.title,
+                    queuedQuote.lengthFt,
+                    queuedQuote.widthFt,
+                    queuedQuote.ceilingHeightFt
+                )
             },
             selectedScopeChips = queuedQuote.parseScopeChips(),
             capturedFrameLabels = queuedQuote.parseCapturedFrames()
@@ -1622,7 +1601,10 @@ class ScopeCraftViewModel(
             _showProUpgradeDialog.value = false
             _statusBannerMessage.value = UiText(R.string.msg_credits_added_format, listOf(UsageQuotaSnapshot.GRACE_CREDITS_GRANT))
         } else {
-            _statusBannerMessage.value = UiText(R.string.msg_grace_claimed_format, listOf(quotaState.value.resetCountdownText()))
+            _statusBannerMessage.value = UiText(
+                R.string.msg_grace_claimed_format,
+                listOf(quotaState.value.localizedResetCountdown(appContext))
+            )
         }
     }
 
@@ -1692,9 +1674,9 @@ class ScopeCraftViewModel(
     // --- High-Value AI Feature A: Quote Scope Advisor (3-Tier + Streaming + Sliding Context) ---
     fun runScopeAdvisorAction(action: AdvisorQuickAction) {
         val prompt = when (action) {
-            AdvisorQuickAction.CLIENT_PITCH -> "Draft a short, warm SMS pitch for this quote ready to text the homeowner."
-            AdvisorQuickAction.AUDIT_SCOPE -> "Audit this quote for any commonly missed prep materials, labor items, or scope exclusions."
-            AdvisorQuickAction.PRICE_OBJECTION -> "Write a calm, professional reply if the homeowner asks why the quote costs this much."
+            AdvisorQuickAction.CLIENT_PITCH -> appContext.getString(R.string.advisor_prompt_pitch)
+            AdvisorQuickAction.AUDIT_SCOPE -> appContext.getString(R.string.advisor_prompt_audit)
+            AdvisorQuickAction.PRICE_OBJECTION -> appContext.getString(R.string.advisor_prompt_objection)
         }
         askScopeAdvisorInternal(prompt, quickAction = action)
     }
@@ -1748,9 +1730,9 @@ class ScopeCraftViewModel(
         // Tier 3 Zero-Cost Local Reflex Engine (0 cloud tokens — never blocks contractor!)
         if (route.tier == AiCapabilityTier.LOCAL_DETERMINISTIC) {
             val localReply = if (quickAction != null) {
-                LocalScopeReflexEngine.answerForAction(quickAction, quote, profile)
+                LocalScopeReflexEngine.answerForAction(quickAction, quote, profile, appContext)
             } else {
-                LocalScopeReflexEngine.answerFreeQuestion(userPrompt, quote, profile)
+                LocalScopeReflexEngine.answerFreeQuestion(userPrompt, quote, profile, appContext)
             }
             val replyMsg = AdvisorMessage(
                 isUser = false,
@@ -1768,9 +1750,9 @@ class ScopeCraftViewModel(
 
         if (!quotaManager.reserveCredit(AiFeatureType.SCOPE_ADVISOR)) {
             val localReply = if (quickAction != null) {
-                LocalScopeReflexEngine.answerForAction(quickAction, quote, profile)
+                LocalScopeReflexEngine.answerForAction(quickAction, quote, profile, appContext)
             } else {
-                LocalScopeReflexEngine.answerFreeQuestion(userPrompt, quote, profile)
+                LocalScopeReflexEngine.answerFreeQuestion(userPrompt, quote, profile, appContext)
             }
             _advisorState.value = ScopeAdvisorUiState(
                 quoteId = quote.id,
@@ -1902,9 +1884,9 @@ class ScopeCraftViewModel(
                 Log.e(TAG, "Scope Advisor cloud request failed; falling back to Local Reflex", e)
                 logEngagementEvent(AppEventType.ERROR_OCCURRED, "advisor_error")
                 val localReply = if (quickAction != null) {
-                    LocalScopeReflexEngine.answerForAction(quickAction, quote, profile)
+                    LocalScopeReflexEngine.answerForAction(quickAction, quote, profile, appContext)
                 } else {
-                    LocalScopeReflexEngine.answerFreeQuestion(userPrompt, quote, profile)
+                    LocalScopeReflexEngine.answerFreeQuestion(userPrompt, quote, profile, appContext)
                 }
                 _advisorState.update { st ->
                     st.copy(
@@ -1986,13 +1968,23 @@ class ScopeCraftViewModel(
             append(" Photorealistic residential interior contractor finished result, natural daylight, no text overlays.")
         }
 
-        _finishPreviewState.value = FinishPreviewUiState.Loading(route.displayLabel)
+        val localizedInitialImageLabel = when (route.tier) {
+            AiCapabilityTier.ECONOMY_LITE_CLOUD -> appContext.getString(
+                if (quota.hasByokKey) R.string.badge_byok_eco_img else R.string.badge_eco_img
+            )
+            AiCapabilityTier.PRIMARY_CLOUD -> appContext.getString(
+                if (quota.hasByokKey) R.string.badge_byok_studio_img else R.string.badge_studio_img
+            )
+            AiCapabilityTier.LOCAL_DETERMINISTIC -> appContext.getString(R.string.badge_local_spec_card)
+        }
+
+        _finishPreviewState.value = FinishPreviewUiState.Loading(localizedInitialImageLabel)
 
         viewModelScope.launch {
             var creditCharged = true
             try {
                 val trimmedByok = quota.byokApiKey.trim()
-                var usedLabel = route.displayLabel
+                var usedLabel = localizedInitialImageLabel
                 val useLiteInitial = route.tier == AiCapabilityTier.ECONOMY_LITE_CLOUD
 
                 suspend fun runImageCall(useLite: Boolean): Bitmap? {

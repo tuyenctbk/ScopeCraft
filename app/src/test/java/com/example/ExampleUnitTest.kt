@@ -1051,6 +1051,57 @@ class ExampleUnitTest {
         assertEquals(origLvpLabor, newLvpLabor, 0.01)
         assertTrue(tallerCeiling.aiInspectionSummary.contains("12' ceiling"))
     }
+
+    @Test
+    fun noSampleData_defaultsStartCleanForFreshUsers() {
+        val defaultProfile = com.example.data.ContractorProfileEntity()
+        assertEquals("", defaultProfile.companyName)
+        assertEquals("", defaultProfile.contractorName)
+        assertEquals("", defaultProfile.phone)
+        assertEquals("", defaultProfile.licenseNumber)
+        assertEquals(0, defaultProfile.quotesUsedThisMonth)
+
+        val defaultDraft = com.example.ui.CaptureDraftState()
+        assertEquals("", defaultDraft.title)
+        assertEquals("", defaultDraft.clientName)
+        assertEquals("", defaultDraft.clientPhone)
+        assertEquals("", defaultDraft.jobAddress)
+        assertEquals("", defaultDraft.voiceTranscript)
+        assertTrue(defaultDraft.selectedScopeChips.isEmpty())
+        assertTrue(defaultDraft.capturedFrameLabels.isEmpty())
+        assertTrue(defaultDraft.capturedBitmaps.isEmpty())
+
+        val catalog = ScopeCraftDatabase.defaultPriceBookCatalog()
+        val blankQuote = OfflineTradeCalculators.generateDeterministicQuote(
+            title = "",
+            clientName = "",
+            clientPhone = "",
+            jobAddress = "",
+            tradeType = TradeTemplateType.INTERIOR_PAINT,
+            captureTier = CaptureTier.OFFLINE_CALCULATOR,
+            lengthFt = 12,
+            widthFt = 12,
+            ceilingHeightFt = 8,
+            dimensionSource = DimensionSource.MANUAL_STEPPER,
+            materialTier = MaterialQualityTier.STANDARD,
+            hourlyLaborRate = 75.0,
+            materialMarkupPercent = 20.0,
+            taxRatePercent = 8.25,
+            voiceTranscript = "",
+            selectedScopeChips = emptyList(),
+            capturedFrames = emptyList(),
+            priceBook = catalog
+        )
+        assertEquals("", blankQuote.clientName)
+        assertEquals("", blankQuote.jobAddress)
+        assertTrue(blankQuote.title.isNotBlank())
+        val pitch = com.example.ai.LocalScopeReflexEngine.answerForAction(
+            com.example.ai.AdvisorQuickAction.CLIENT_PITCH,
+            blankQuote,
+            defaultProfile
+        )
+        assertTrue(pitch.contains("ScopeCraft"))
+    }
 }
 
 private class InMemoryWalkthroughSyncStore(

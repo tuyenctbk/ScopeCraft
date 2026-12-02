@@ -70,7 +70,7 @@ data class UsageQuotaSnapshot(
         return "${trimmed.take(4)}••••${trimmed.takeLast(4)}"
     }
 
-    fun resetCountdownText(nowMs: Long = System.currentTimeMillis()): String {
+    fun resetCountdownHoursMinutes(nowMs: Long = System.currentTimeMillis()): Pair<Long, Long> {
         val cal = Calendar.getInstance().apply {
             timeInMillis = nowMs
             add(Calendar.DAY_OF_YEAR, 1)
@@ -80,8 +80,11 @@ data class UsageQuotaSnapshot(
             set(Calendar.MILLISECOND, 0)
         }
         val diffMinutes = ((cal.timeInMillis - nowMs) / 60_000L).coerceAtLeast(1L)
-        val hours = diffMinutes / 60L
-        val mins = diffMinutes % 60L
+        return (diffMinutes / 60L) to (diffMinutes % 60L)
+    }
+
+    fun resetCountdownText(nowMs: Long = System.currentTimeMillis()): String {
+        val (hours, mins) = resetCountdownHoursMinutes(nowMs)
         return "${hours}h ${mins}m"
     }
 

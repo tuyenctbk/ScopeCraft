@@ -67,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -77,7 +78,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.R
 import com.example.data.DEFAULT_ROOM_PRESETS
-import com.example.data.DEFAULT_SCOPE_EXCLUSIONS
 import com.example.data.DimensionSource
 import com.example.data.MaterialQualityTier
 import com.example.data.PriceBookItemEntity
@@ -87,7 +87,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.AppScreen
 import com.example.ui.ScopeCraftViewModel
 import com.example.ui.components.ScopeAdvisorCard
+import com.example.ui.defaultScopeExclusions
 import com.example.ui.labelRes
+import com.example.ui.lineItemCategoryLabelRes
+import com.example.ui.localizedCoverage
+import com.example.ui.localizedName
+import com.example.ui.localizedUnit
 import com.example.ui.subtitleRes
 import java.util.Locale
 
@@ -98,6 +103,7 @@ fun SanityCheckEditorScreen(
     viewModel: ScopeCraftViewModel,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
 
     if (quote == null) {
@@ -628,7 +634,7 @@ fun SanityCheckEditorScreen(
                                 )
                             }
 
-                            val allExclusionCandidates = (DEFAULT_SCOPE_EXCLUSIONS + activeExclusions).distinct()
+                            val allExclusionCandidates = (defaultScopeExclusions(context) + activeExclusions).distinct()
                             allExclusionCandidates.forEach { clause ->
                                 val isChecked = clause in activeExclusions
                                 Row(
@@ -727,7 +733,9 @@ private fun LineItemEditorCard(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val isLabor = item.category == "LABOR"
+    val unitDisplay = localizedUnit(context, item.unit)
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
@@ -766,7 +774,7 @@ private fun LineItemEditorCard(
                     ) {
                         Icon(
                             imageVector = if (isLabor) Icons.Default.Build else Icons.Default.Inventory2,
-                            contentDescription = item.category,
+                            contentDescription = stringResource(lineItemCategoryLabelRes(item.category)),
                             tint = if (isLabor) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .padding(6.dp)
@@ -840,7 +848,7 @@ private fun LineItemEditorCard(
                     }
 
                     Text(
-                        text = String.format(Locale.US, "%.1f %s", item.quantity, item.unit),
+                        text = String.format(Locale.US, "%.1f %s", item.quantity, unitDisplay),
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.padding(horizontal = 8.dp)
                     )
@@ -862,7 +870,7 @@ private fun LineItemEditorCard(
                     TextButton(onClick = onEditClick) {
                         Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(String.format(Locale.US, "$%.2f/%s", item.unitPrice, item.unit))
+                        Text(String.format(Locale.US, "$%.2f/%s", item.unitPrice, unitDisplay))
                     }
                     IconButton(onClick = onDeleteClick, modifier = Modifier.size(48.dp)) {
                         Icon(
@@ -883,10 +891,12 @@ private fun EditLineItemDialog(
     onSave: (String, Double, Double, Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     var name by remember { mutableStateOf(item.name) }
     var qtyText by remember { mutableStateOf(String.format(Locale.US, "%.1f", item.quantity)) }
     var priceText by remember { mutableStateOf(String.format(Locale.US, "%.2f", item.unitPrice)) }
     var saveToMyBook by remember { mutableStateOf(item.category == "MATERIAL") }
+    val unitDisplay = localizedUnit(context, item.unit)
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -919,7 +929,7 @@ private fun EditLineItemDialog(
                     OutlinedTextField(
                         value = qtyText,
                         onValueChange = { qtyText = it },
-                        label = { Text(stringResource(R.string.label_qty_unit_format, item.unit)) },
+                        label = { Text(stringResource(R.string.label_qty_unit_format, unitDisplay)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -986,9 +996,10 @@ private fun AddCatalogOrCustomItemDialog(
     onAddItem: (String, String, String, Double, String, Double, String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     var skuQuery by remember { mutableStateOf("") }
     var customName by remember { mutableStateOf("") }
-    var customPrice by remember { mutableStateOf("45.00") }
+    var customPrice by remember { mutableStateOf("") }
     var customQty by remember { mutableStateOf("1.0") }
     var isLabor by remember { mutableStateOf(false) }
     val customItemNote = stringResource(R.string.note_custom_item)
@@ -997,7 +1008,9 @@ private fun AddCatalogOrCustomItemDialog(
         val q = skuQuery.trim().lowercase()
         priceBook
             .filter { sku ->
+                val locName = sku.localizedName(context)
                 q.isEmpty() ||
+                    locName.lowercase().contains(q) ||
                     sku.name.lowercase().contains(q) ||
                     sku.skuCode.lowercase().contains(q) ||
                     sku.tradeCategory.lowercase().contains(q)
@@ -1050,16 +1063,18 @@ private fun AddCatalogOrCustomItemDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     matchingSkus.forEach { sku ->
                         val tierPrice = sku.priceForTier(materialTier)
+                        val skuDisplayName = sku.localizedName(context)
+                        val skuDisplayCoverage = sku.localizedCoverage(context)
                         Surface(
                             onClick = {
                                 onAddItem(
-                                    sku.name,
+                                    skuDisplayName,
                                     "MATERIAL",
                                     sku.skuCode,
                                     1.0,
                                     sku.unit,
                                     tierPrice,
-                                    sku.coverageInfo
+                                    skuDisplayCoverage
                                 )
                             },
                             shape = RoundedCornerShape(10.dp),
@@ -1074,7 +1089,7 @@ private fun AddCatalogOrCustomItemDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = sku.name,
+                                    text = skuDisplayName,
                                     style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -1136,6 +1151,7 @@ private fun AddCatalogOrCustomItemDialog(
                         value = customPrice,
                         onValueChange = { customPrice = it },
                         label = { Text(stringResource(R.string.label_rate_usd)) },
+                        placeholder = { Text("0.00") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -1151,7 +1167,7 @@ private fun AddCatalogOrCustomItemDialog(
                                 if (isLabor) "LAB-CUST" else "MAT-CUST",
                                 customQty.toDoubleOrNull() ?: 1.0,
                                 if (isLabor) "hrs" else "ea",
-                                customPrice.toDoubleOrNull() ?: 45.0,
+                                customPrice.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
                                 customItemNote
                             )
                         }

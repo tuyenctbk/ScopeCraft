@@ -1,11 +1,8 @@
 package com.example.domain
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.DashPathEffect
-import android.graphics.Paint
-import android.graphics.RectF
+import android.content.Context
+import androidx.annotation.StringRes
+import com.example.R
 import com.example.data.CaptureTier
 import com.example.data.DEFAULT_SCOPE_EXCLUSIONS
 import com.example.data.DimensionSource
@@ -15,79 +12,13 @@ import com.example.data.QuoteEntity
 import com.example.data.QuoteLineItem
 import com.example.data.QuoteStatus
 import com.example.data.TradeTemplateType
+import com.example.ui.defaultScopeExclusions
+import com.example.ui.labelRes
+import com.example.ui.localizedName
+import com.example.ui.shortLabelRes
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
-
-data class JobsiteWalkthroughScenario(
-    val id: String,
-    val title: String,
-    val clientName: String,
-    val clientPhone: String,
-    val jobAddress: String,
-    val tradeType: TradeTemplateType,
-    val lengthFt: Int,
-    val widthFt: Int,
-    val ceilingFt: Int,
-    val transcript: String,
-    val scopeChips: List<String>,
-    val frameDescriptions: List<String>
-)
-
-val DEMO_WALKTHROUGH_SCENARIOS = listOf(
-    JobsiteWalkthroughScenario(
-        id = "paint_drywall_bedroom",
-        title = "Cracked Wall Skim, 2-Coat Paint & Baseboards",
-        clientName = "Elena Rostova",
-        clientPhone = "(512) 555-0182",
-        jobAddress = "2914 Barton Creek Blvd, Austin TX",
-        tradeType = TradeTemplateType.INTERIOR_PAINT,
-        lengthFt = 14,
-        widthFt = 12,
-        ceilingFt = 8,
-        transcript = "We are walking through a 12 by 14 bedroom with 8-foot ceilings. We're skimming this diagonal cracked drywall wall, spot-priming the repairs, rolling two coats of eggshell wall paint, painting the door and window trim white semi-gloss, and replacing the baseboards around the perimeter.",
-        scopeChips = listOf("patch_cracks", "skim_coat", "spot_prime", "paint_walls_2c", "paint_trim", "replace_baseboards", "caulk_putty"),
-        frameDescriptions = listOf(
-            "Frame 1: South Wall 6ft Diagonal Settling Crack + 80\" Door Anchor",
-            "Frame 2: Scuffed 4-1/4\" Baseboards Along 52 LF Perimeter",
-            "Frame 3: East Window Casing & Drywall Corner Seam"
-        )
-    ),
-    JobsiteWalkthroughScenario(
-        id = "bath_water_drywall",
-        title = "Water-Damaged Drywall Cutout & Ceiling Repaint",
-        clientName = "Devon & Priya Patel",
-        clientPhone = "(512) 555-0167",
-        jobAddress = "710 Mueller Lake Dr, Austin TX",
-        tradeType = TradeTemplateType.DRYWALL_REPAIR,
-        lengthFt = 10,
-        widthFt = 8,
-        ceilingFt = 9,
-        transcript = "Upstairs bathroom, roughly 8 by 10 with 9-foot ceilings. Upstairs leak stained the ceiling and softened a 4 by 8 section of drywall near the vanity. Need to cut out and hang 2 new sheets of half-inch drywall, tape and hot-mud seams, skim coat smooth, block water stains with KILZ primer, and repaint the ceiling and walls.",
-        scopeChips = listOf("water_cutout", "patch_cracks", "skim_coat", "spot_prime", "paint_ceiling", "paint_walls_2c", "debris_haul"),
-        frameDescriptions = listOf(
-            "Frame 1: Ceiling Water Stain Ring & Soft Drywall Section (4x8 ft)",
-            "Frame 2: Vanity Wall Plumbing Access Cutout & Moisture Line"
-        )
-    ),
-    JobsiteWalkthroughScenario(
-        id = "living_trim_lvp",
-        title = "Living Room LVP Flooring & Craftsman Baseboards",
-        clientName = "Garrett Thorne",
-        clientPhone = "(512) 555-0133",
-        jobAddress = "4502 South Congress Ave, Austin TX",
-        tradeType = TradeTemplateType.FLOORING_LVP,
-        lengthFt = 20,
-        widthFt = 15,
-        ceilingFt = 9,
-        transcript = "15 by 20 living room with 9-foot ceilings. Pulling old carpet, laying vapor barrier and 300 square feet of 20-mil click-lock luxury vinyl plank flooring, installing new primed craftsman baseboards and quarter-round shoe molding around the 70-foot perimeter, caulking and painting the trim.",
-        scopeChips = listOf("install_lvp", "replace_baseboards", "quarter_round", "caulk_putty", "paint_trim", "debris_haul"),
-        frameDescriptions = listOf(
-            "Frame 1: 15x20 Subfloor Slab & 80\" Patio Slider Door Scale Reference",
-            "Frame 2: 70 LF Perimeter Baseboard & Door Transition Thresholds"
-        )
-    )
-)
 
 object OfflineTradeCalculators {
 
@@ -115,8 +46,17 @@ object OfflineTradeCalculators {
         capturedFrames: List<String>,
         priceBook: List<PriceBookItemEntity>,
         statusOverride: QuoteStatus = QuoteStatus.TEMPLATE_FALLBACK,
-        fallbackBanner: String = "Created offline with Smart Trade Templates (Deterministic Kotlin Math)"
+        fallbackBanner: String = "",
+        context: Context? = null
     ): QuoteEntity {
+        fun str(@StringRes resId: Int, fallback: String, vararg args: Any): String {
+            return if (context != null) {
+                if (args.isEmpty()) context.getString(resId) else context.getString(resId, *args)
+            } else {
+                fallback
+            }
+        }
+
         val priceMap = priceBook.associateBy { it.skuCode }
         val wallSqFt = 2 * (lengthFt + widthFt) * ceilingHeightFt
         val netWallSqFt = max(40, wallSqFt - 35) // Standard door + window deduction
@@ -131,9 +71,10 @@ object OfflineTradeCalculators {
             val cleanQty = (qty * 10.0).roundToInt() / 10.0
             if (cleanQty <= 0.0) return
             if (entry != null) {
+                val displayName = context?.let { entry.localizedName(it) } ?: entry.name
                 items.add(
                     QuoteLineItem(
-                        name = entry.name,
+                        name = displayName,
                         category = "MATERIAL",
                         skuCode = entry.skuCode,
                         quantity = cleanQty,
@@ -184,103 +125,167 @@ object OfflineTradeCalculators {
         // 1. Drywall Repair & Skim Coating Formulas
         if (includeDrywallCutout) {
             val sheets = max(2.0, ceil(netWallSqFt * 0.20 / 32.0))
-            addSkuMaterial("DRY-SHT-12", sheets, "Replace damaged 1/2\" drywall sections (32 sq ft/sheet)")
-            addSkuMaterial("DRY-HOTMUD-45", 1.0, "45-min setting compound for deep joint pre-fill")
-            addSkuMaterial("DRY-TAPE-MESH", 1.0, "Fiberglass mesh joint tape & 1-1/4\" drywall screws")
-            addLabor("LAB-DRY-HANG", "Demo Damaged Board, Hang & Tape New Drywall Sheets", sheets * 1.25, "Includes stud backing & seam taping")
+            addSkuMaterial("DRY-SHT-12", sheets, str(R.string.note_dry_cutout_sheets, "Replace damaged drywall sections (32 sq ft/sheet)"))
+            addSkuMaterial("DRY-HOTMUD-45", 1.0, str(R.string.note_dry_hotmud_deep, "45-min setting compound for deep joint pre-fill"))
+            addSkuMaterial("DRY-TAPE-MESH", 1.0, str(R.string.note_dry_tape_screws, "Fiberglass mesh joint tape & drywall screws"))
+            addLabor(
+                "LAB-DRY-HANG",
+                str(R.string.lab_dry_hang_name, "Demo Damaged Board, Hang & Tape New Drywall"),
+                sheets * 1.25,
+                str(R.string.note_dry_hang_labor, "Includes stud backing & seam taping")
+            )
         } else if (includeDrywallPatch) {
-            addSkuMaterial("DRY-HOTMUD-45", 1.0, "Crack & nail-pop repair setting compound")
-            addSkuMaterial("DRY-TAPE-MESH", 1.0, "Joint reinforcement mesh tape")
-            addLabor("LAB-DRY-PATCH", "Drywall Crack Routing, Taping & Patch Sanding Labor", 2.0, "Prep settling cracks and surface gouges")
+            addSkuMaterial("DRY-HOTMUD-45", 1.0, str(R.string.note_dry_patch_mud, "Crack & nail-pop repair setting compound"))
+            addSkuMaterial("DRY-TAPE-MESH", 1.0, str(R.string.note_dry_patch_tape, "Joint reinforcement mesh tape"))
+            addLabor(
+                "LAB-DRY-PATCH",
+                str(R.string.lab_dry_patch_name, "Drywall Crack Routing, Taping & Patch Sanding"),
+                2.0,
+                str(R.string.note_dry_patch_labor, "Prep settling cracks and surface gouges")
+            )
         }
 
         if (includeSkimCoat) {
-            // Skim coating 1 primary accent/damaged wall (~30% of room walls) or full drywall job
             val skimSqFt = if (tradeType == TradeTemplateType.DRYWALL_REPAIR) (netWallSqFt * 0.5).roundToInt() else (netWallSqFt * 0.30).roundToInt()
             val mudBuckets = max(1.0, ceil(skimSqFt / 120.0))
-            addSkuMaterial("DRY-MUD-45G", mudBuckets, "Level 4 skim coat (~$skimSqFt sq ft surface area)")
-            addSkuMaterial("DRY-SAND-PVA", 1.0, "PVA sealer & 220-grit finish sanding sponges")
-            addLabor("LAB-DRY-SKIM", "Level 4 Skim Coat Application & Dustless Finish Sanding", max(2.5, skimSqFt / 45.0), "2 skim passes + fine sponge sanding")
+            addSkuMaterial("DRY-MUD-45G", mudBuckets, str(R.string.note_dry_skim_mud_format, "Level 4 skim coat (~$skimSqFt sq ft surface)", skimSqFt))
+            addSkuMaterial("DRY-SAND-PVA", 1.0, str(R.string.note_dry_skim_pva, "PVA sealer & 220-grit finish sanding sponges"))
+            addLabor(
+                "LAB-DRY-SKIM",
+                str(R.string.lab_dry_skim_name, "Level 4 Skim Coat & Dustless Finish Sanding"),
+                max(2.5, skimSqFt / 45.0),
+                str(R.string.note_dry_skim_labor, "2 skim passes + fine sponge sanding")
+            )
         }
 
         // 2. Interior Painting Formulas (350 sq ft/gal per coat)
         if (includeSpotPrime) {
             val primerGals = max(1.0, ceil(netWallSqFt / 350.0))
-            addSkuMaterial("PRM-STAIN-GAL", primerGals, "Prime patched/skimmed surfaces & block stains")
+            addSkuMaterial("PRM-STAIN-GAL", primerGals, str(R.string.note_prm_stain, "Prime patched/skimmed surfaces & block stains"))
         }
 
         if (includeWallsPaint) {
-            // 2 finish coats = netWallSqFt * 2 / 375 sq ft per gal
             val paintGals = max(1.0, ceil((netWallSqFt * 2.0) / 375.0))
-            addSkuMaterial("PNT-WALL-EGG", paintGals, "2 finish coats on $netWallSqFt net paintable wall sq ft")
+            addSkuMaterial("PNT-WALL-EGG", paintGals, str(R.string.note_pnt_walls_format, "2 finish coats on $netWallSqFt net wall sq ft", netWallSqFt))
             val paintLaborHrs = max(3.0, (netWallSqFt / 85.0))
-            addLabor("LAB-PNT-WALLS", "Prime, Cut-In Edges & Roll 2 Coats Wall Paint Labor", paintLaborHrs, "$netWallSqFt net sq ft @ $ceilingHeightFt ft ceiling height")
+            addLabor(
+                "LAB-PNT-WALLS",
+                str(R.string.lab_pnt_walls_name, "Prime, Cut-In Edges & Roll 2 Coats Wall Paint"),
+                paintLaborHrs,
+                str(R.string.note_pnt_walls_labor_format, "$netWallSqFt net sq ft @ $ceilingHeightFt ft ceiling", netWallSqFt, ceilingHeightFt)
+            )
         }
 
         if (includeCeilingPaint) {
             val ceilGals = max(1.0, ceil(ceilingSqFt / 350.0))
-            addSkuMaterial("PNT-CEIL-FLT", ceilGals, "Ceiling flat white for $ceilingSqFt sq ft ceiling")
-            addLabor("LAB-PNT-CEIL", "Cut-In & Roll Ceiling Flat White Labor", max(1.5, ceilingSqFt / 110.0), "$ceilingSqFt sq ft ceiling area")
+            addSkuMaterial("PNT-CEIL-FLT", ceilGals, str(R.string.note_pnt_ceil_format, "Ceiling flat white for $ceilingSqFt sq ft ceiling", ceilingSqFt))
+            addLabor(
+                "LAB-PNT-CEIL",
+                str(R.string.lab_pnt_ceil_name, "Cut-In & Roll Ceiling Flat White"),
+                max(1.5, ceilingSqFt / 110.0),
+                str(R.string.note_pnt_ceil_labor_format, "$ceilingSqFt sq ft ceiling area", ceilingSqFt)
+            )
         }
 
         // 3. Baseboards & Trim Carpentry Formulas (Perimeter LF + 10% waste)
         if (includeBaseboardReplace) {
             val trimLfWithWaste = ceil(perimeterLf * 1.10)
-            addSkuMaterial("TRM-BASE-MDF4", trimLfWithWaste, "$perimeterLf LF perimeter + 10% miter & cut waste")
-            addLabor("LAB-TRIM-INST", "Demo Old Trim, Miter Cut & Install New Baseboards", max(2.5, perimeterLf / 18.0), "$perimeterLf linear ft perimeter carpentry")
+            addSkuMaterial("TRM-BASE-MDF4", trimLfWithWaste, str(R.string.note_trim_base_format, "$perimeterLf LF perimeter + 10% cut waste", perimeterLf))
+            addLabor(
+                "LAB-TRIM-INST",
+                str(R.string.lab_trim_inst_name, "Demo Old Trim, Miter Cut & Install Baseboards"),
+                max(2.5, perimeterLf / 18.0),
+                str(R.string.note_trim_inst_labor_format, "$perimeterLf LF perimeter carpentry", perimeterLf)
+            )
         }
 
         if (includeShoeMolding) {
             val shoeLfWithWaste = ceil(perimeterLf * 1.10)
-            addSkuMaterial("TRM-SHOE-QR", shoeLfWithWaste, "$perimeterLf LF floor perimeter + 10% waste")
-            addLabor("LAB-TRIM-SHOE", "Miter & Brad-Nail Quarter-Round Shoe Molding", max(1.5, perimeterLf / 28.0), "$perimeterLf linear ft shoe molding")
+            addSkuMaterial("TRM-SHOE-QR", shoeLfWithWaste, str(R.string.note_trim_shoe_format, "$perimeterLf LF floor perimeter + 10% waste", perimeterLf))
+            addLabor(
+                "LAB-TRIM-SHOE",
+                str(R.string.lab_trim_shoe_name, "Miter & Brad-Nail Quarter-Round Shoe Molding"),
+                max(1.5, perimeterLf / 28.0),
+                str(R.string.note_trim_shoe_labor_format, "$perimeterLf LF shoe molding", perimeterLf)
+            )
         }
 
         if (includeCaulk) {
-            addSkuMaterial("TRM-CAULK-FAST", 1.0, "Caulk top baseboard seam & fill brad nail holes")
+            addSkuMaterial("TRM-CAULK-FAST", 1.0, str(R.string.note_trim_caulk, "Caulk top baseboard seam & fill nail holes"))
         }
 
         if (includeTrimPaint) {
-            addSkuMaterial("PNT-TRIM-SGL", 1.0, "Semi-gloss urethane enamel for $perimeterLf LF trim & doors")
-            addLabor("LAB-PNT-TRIM", "Scuff-Sand, Caulk & Apply Semi-Gloss Trim Enamel", max(2.0, perimeterLf / 26.0), "$perimeterLf LF baseboards + door casings")
+            addSkuMaterial("PNT-TRIM-SGL", 1.0, str(R.string.note_pnt_trim_format, "Semi-gloss enamel for $perimeterLf LF trim & doors", perimeterLf))
+            addLabor(
+                "LAB-PNT-TRIM",
+                str(R.string.lab_pnt_trim_name, "Scuff-Sand, Caulk & Apply Trim Enamel"),
+                max(2.0, perimeterLf / 26.0),
+                str(R.string.note_pnt_trim_labor_format, "$perimeterLf LF baseboards & door casings", perimeterLf)
+            )
         }
 
         // 4. LVP Flooring Formulas (Floor Sq Ft + 10% cut waste)
         if (includeLvp) {
             val lvpSqFtWithWaste = ceil(ceilingSqFt * 1.10)
-            addSkuMaterial("FLR-LVP-20MIL", lvpSqFtWithWaste, "$ceilingSqFt sq ft floor + 10% plank cut waste")
-            addSkuMaterial("FLR-UNDER-VPR", max(1.0, ceil(ceilingSqFt / 250.0)), "Moisture barrier & threshold transition strips")
-            addLabor("LAB-FLR-LVP", "Subfloor Prep & Click-Lock LVP Flooring Installation", max(4.0, ceilingSqFt / 35.0), "$ceilingSqFt sq ft floor area")
+            addSkuMaterial("FLR-LVP-20MIL", lvpSqFtWithWaste, str(R.string.note_flr_lvp_format, "$ceilingSqFt sq ft floor + 10% plank cut waste", ceilingSqFt))
+            addSkuMaterial("FLR-UNDER-VPR", max(1.0, ceil(ceilingSqFt / 250.0)), str(R.string.note_flr_under, "Moisture barrier & transition strips"))
+            addLabor(
+                "LAB-FLR-LVP",
+                str(R.string.lab_flr_lvp_name, "Subfloor Prep & Click-Lock LVP Installation"),
+                max(4.0, ceilingSqFt / 35.0),
+                str(R.string.note_flr_lvp_labor_format, "$ceilingSqFt sq ft floor area", ceilingSqFt)
+            )
         }
 
         // 5. Masking, Consumables & Cleanup
         if (includeMasking) {
-            addSkuMaterial("PRP-MASK-KIT", 1.0, "Mask floors, hardware & fixtures")
-            addSkuMaterial("PRP-ROLLER-SET", 1.0, "Pro rollers, tray liners & cut-in brushes")
+            addSkuMaterial("PRP-MASK-KIT", 1.0, str(R.string.note_prp_mask, "Mask floors, hardware & fixtures"))
+            addSkuMaterial("PRP-ROLLER-SET", 1.0, str(R.string.note_prp_roller, "Pro rollers, tray liners & cut-in brushes"))
         }
 
         if (includeDebris) {
-            addSkuMaterial("HND-DISPOSAL", 1.0, "Bag jobsite debris, HEPA vacuum & haul away")
+            addSkuMaterial("HND-DISPOSAL", 1.0, str(R.string.note_hnd_disposal, "Bag jobsite debris, HEPA vacuum & haul away"))
         }
 
         // Fallback if no specific chips matched (General Handyman T&M)
         if (items.isEmpty()) {
-            addSkuMaterial("HND-HDWR-MISC", 1.0, "General handyman fasteners, anchors & patch materials")
-            addSkuMaterial("PRP-MASK-KIT", 1.0, "Work area floor & dust protection")
-            addLabor("LAB-HND-TM", "Skilled Handyman Repair & Installation Labor", 4.0, "On-site troubleshooting, repair & finish work")
+            addSkuMaterial("HND-HDWR-MISC", 1.0, str(R.string.note_hnd_hdwr, "General fasteners, anchors & patch supplies"))
+            addSkuMaterial("PRP-MASK-KIT", 1.0, str(R.string.note_hnd_protect, "Work area floor & dust protection"))
+            addLabor(
+                "LAB-HND-TM",
+                str(R.string.lab_hnd_tm_name, "Skilled Handyman Repair & Installation Labor"),
+                4.0,
+                str(R.string.note_hnd_labor, "On-site troubleshooting, repair & finish work")
+            )
         }
 
-        val inspectionSummary = buildString {
-            append("Room: ${lengthFt}' × ${widthFt}' (${ceilingHeightFt}' ceiling) • ")
-            append("$netWallSqFt net wall sq ft • $ceilingSqFt floor/ceiling sq ft • $perimeterLf LF perimeter. ")
-            append("Calculated with ${materialTier.label} tier materials and $${hourlyLaborRate.toInt()}/hr labor rate.")
+        val tradeLabel = context?.getString(tradeType.shortLabelRes()) ?: tradeType.shortLabel
+        val tierLabel = context?.getString(materialTier.labelRes()) ?: materialTier.label
+        val inspectionSummary = str(
+            R.string.calc_summary_format,
+            "Room: ${lengthFt}' × ${widthFt}' (${ceilingHeightFt}' ceiling) • $netWallSqFt net wall sq ft • $ceilingSqFt floor/ceiling sq ft • $perimeterLf LF perimeter. $tierLabel tier materials, $${hourlyLaborRate.toInt()}/hr labor.",
+            lengthFt,
+            widthFt,
+            ceilingHeightFt,
+            netWallSqFt,
+            ceilingSqFt,
+            perimeterLf,
+            tierLabel,
+            hourlyLaborRate.toInt()
+        )
+        val resolvedTitle = title.trim().ifBlank {
+            str(R.string.calc_default_title_format, "$tradeLabel — ${lengthFt}×${widthFt} Room", tradeLabel, lengthFt, widthFt)
         }
+        val resolvedBanner = fallbackBanner.ifBlank {
+            str(R.string.banner_offline_calc_short, "Offline calc • 0 cr")
+        }
+        val exclusions = context?.let { defaultScopeExclusions(it).take(4) } ?: DEFAULT_SCOPE_EXCLUSIONS.take(4)
 
         return QuoteEntity(
-            title = title.ifBlank { "${tradeType.shortLabel} — ${lengthFt}×${widthFt} Room" },
-            clientName = clientName.ifBlank { "Homeowner Client" },
-            clientPhone = clientPhone,
-            jobAddress = jobAddress.ifBlank { "Residential Jobsite" },
+            title = resolvedTitle,
+            clientName = clientName.trim(),
+            clientPhone = clientPhone.trim(),
+            jobAddress = jobAddress.trim(),
             tradeType = tradeType.name,
             captureTier = captureTier.name,
             status = statusOverride.name,
@@ -294,10 +299,10 @@ object OfflineTradeCalculators {
             taxRatePercent = taxRatePercent,
             voiceTranscript = voiceTranscript,
             aiInspectionSummary = inspectionSummary,
-            fallbackBannerNote = fallbackBanner,
+            fallbackBannerNote = resolvedBanner,
             scopeChipsJson = QuoteEntity.encodeStringList(selectedScopeChips),
             lineItemsJson = QuoteEntity.encodeLineItems(items),
-            exclusionsJson = QuoteEntity.encodeStringList(DEFAULT_SCOPE_EXCLUSIONS.take(4)),
+            exclusionsJson = QuoteEntity.encodeStringList(exclusions),
             capturedFramesJson = QuoteEntity.encodeStringList(capturedFrames)
         )
     }
@@ -311,7 +316,8 @@ object OfflineTradeCalculators {
         newLengthFt: Int,
         newWidthFt: Int,
         newCeilingFt: Int,
-        newSource: DimensionSource
+        newSource: DimensionSource,
+        context: Context? = null
     ): QuoteEntity {
         val tempUpdated = quote.copy(
             lengthFt = newLengthFt,
@@ -366,13 +372,27 @@ object OfflineTradeCalculators {
             item.copy(quantity = newQty)
         }
 
-        val updatedSummary = if (quote.aiInspectionSummary.startsWith("Room: ")) {
-            val tierLabel = runCatching { MaterialQualityTier.valueOf(quote.materialTier).label }
-                .getOrDefault(quote.materialTier)
-            "Room: ${newLengthFt}' × ${newWidthFt}' (${newCeilingFt}' ceiling) • " +
+        val isOfflineTemplateQuote = quote.status == QuoteStatus.TEMPLATE_FALLBACK.name ||
+            quote.status == QuoteStatus.QUEUED_OFFLINE.name ||
+            quote.aiInspectionSummary.startsWith("Room: ")
+        val updatedSummary = if (isOfflineTemplateQuote) {
+            val tierEnum = runCatching { MaterialQualityTier.valueOf(quote.materialTier) }
+                .getOrDefault(MaterialQualityTier.STANDARD)
+            val tierLabel = context?.getString(tierEnum.labelRes()) ?: tierEnum.label
+            context?.getString(
+                R.string.calc_summary_format,
+                newLengthFt,
+                newWidthFt,
+                newCeilingFt,
+                tempUpdated.netPaintableWallSqFt,
+                tempUpdated.ceilingSqFt,
+                tempUpdated.perimeterLinearFt,
+                tierLabel,
+                quote.hourlyLaborRate.toInt()
+            ) ?: ("Room: ${newLengthFt}' × ${newWidthFt}' (${newCeilingFt}' ceiling) • " +
                 "${tempUpdated.netPaintableWallSqFt} net wall sq ft • ${tempUpdated.ceilingSqFt} floor/ceiling sq ft • " +
                 "${tempUpdated.perimeterLinearFt} LF perimeter. " +
-                "Calculated with $tierLabel tier materials and $${quote.hourlyLaborRate.toInt()}/hr labor rate."
+                "$tierLabel tier materials, $${quote.hourlyLaborRate.toInt()}/hr labor.")
         } else {
             quote.aiInspectionSummary
         }
@@ -411,91 +431,5 @@ object OfflineTradeCalculators {
             lineItemsJson = QuoteEntity.encodeLineItems(updatedItems),
             updatedAt = System.currentTimeMillis()
         )
-    }
-
-    /**
-     * Generates a synthetic visual jobsite inspection frame Bitmap so multimodal Gemini AI
-     * can inspect room geometry, crack markers, and 80" door anchors even on an emulator.
-     */
-    fun renderSyntheticJobsiteFrame(
-        scenarioTitle: String,
-        lengthFt: Int,
-        widthFt: Int,
-        ceilingFt: Int,
-        scopeLabels: List<String>
-    ): Bitmap {
-        val width = 640
-        val height = 400
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-
-        // Background room wall & floor perspective
-        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#18212E") }
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
-
-        // Wall elevation rectangle
-        val wallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#253142") }
-        canvas.drawRect(60f, 45f, 580f, 305f, wallPaint)
-
-        // Baseboard strip along bottom of wall
-        val baseboardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#E2E8F0")
-            style = Paint.Style.FILL
-        }
-        canvas.drawRect(60f, 290f, 580f, 305f, baseboardPaint)
-
-        // Standard 80" Reference Door Frame on left side
-        val doorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#00D4F5")
-            style = Paint.Style.STROKE
-            strokeWidth = 3f
-        }
-        canvas.drawRect(95f, 95f, 185f, 305f, doorPaint)
-
-        // Diagonal drywall crack line on center-right wall
-        val crackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#FF8A00")
-            style = Paint.Style.STROKE
-            strokeWidth = 3.5f
-        }
-        canvas.drawLine(310f, 80f, 360f, 155f, crackPaint)
-        canvas.drawLine(360f, 155f, 345f, 210f, crackPaint)
-        canvas.drawLine(345f, 210f, 410f, 275f, crackPaint)
-
-        // Dimension laser grid lines
-        val laserPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#00D4F5")
-            style = Paint.Style.STROKE
-            strokeWidth = 2f
-            pathEffect = DashPathEffect(floatArrayOf(10f, 8f), 0f)
-        }
-        canvas.drawLine(60f, 330f, 580f, 330f, laserPaint)
-        canvas.drawLine(40f, 45f, 40f, 305f, laserPaint)
-
-        // Text overlays for multimodal OCR & visual context
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 18f
-            isFakeBoldText = true
-        }
-        canvas.drawText("SCOPECRAFT WALKTHROUGH: $scenarioTitle", 65f, 30f, textPaint)
-
-        val subTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#FFB74D")
-            textSize = 15f
-            isFakeBoldText = true
-        }
-        canvas.drawText("80\" STD DOOR ANCHOR", 85f, 86f, subTextPaint)
-        canvas.drawText("DRYWALL CRACK / SKIM ZONE", 300f, 70f, subTextPaint)
-        canvas.drawText("ROOM SCALE: ${lengthFt}ft L x ${widthFt}ft W x ${ceilingFt}ft H (Perimeter ${2 * (lengthFt + widthFt)} LF)", 65f, 355f, subTextPaint)
-
-        val chipPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#94A3B8")
-            textSize = 13f
-        }
-        val chipsText = "Scope: " + scopeLabels.take(5).joinToString(", ")
-        canvas.drawText(chipsText, 65f, 380f, chipPaint)
-
-        return bitmap
     }
 }

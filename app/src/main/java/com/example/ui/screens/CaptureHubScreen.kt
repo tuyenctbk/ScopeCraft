@@ -117,7 +117,6 @@ import com.example.data.JOBSITE_SCOPE_CHIPS
 import com.example.data.QuoteEntity
 import com.example.data.QuoteStatus
 import com.example.data.TradeTemplateType
-import com.example.domain.DEMO_WALKTHROUGH_SCENARIOS
 import com.example.engagement.SuggestionDecisionEngine
 import com.example.ui.AiGenerationState
 import com.example.ui.CaptureDraftState
@@ -188,7 +187,7 @@ fun CaptureHubScreen(
         (if (hasSyncBanner) 1 else 0) +
         (if (hasSoftNudge) 1 else 0) +
         (if (hasAiStatusBanner) 1 else 0) +
-        2 // Capture buttons + Presets strip
+        1 // Capture buttons card
 
     // Play Policy Compliant Zero-Permission Android Photo Picker
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -223,11 +222,9 @@ fun CaptureHubScreen(
     activeCameraMode?.let { mode ->
         CameraXWalkthroughDialog(
             initialMode = mode,
-            scenarioTitle = draft.title,
             lengthFt = draft.lengthFt,
             widthFt = draft.widthFt,
             ceilingFt = draft.ceilingHeightFt,
-            scopeChips = draft.selectedScopeChips,
             onPhotoCaptured = { bmp, label ->
                 viewModel.addCapturedPhotoBitmap(bmp, label)
             },
@@ -749,6 +746,7 @@ fun CaptureHubScreen(
                                 value = draft.voiceTranscript,
                                 onValueChange = { viewModel.updateVoiceTranscript(it) },
                                 label = { Text(stringResource(R.string.label_voice_notes)) },
+                                placeholder = { Text(stringResource(R.string.placeholder_voice_notes)) },
                                 minLines = 2,
                                 maxLines = 3,
                                 modifier = Modifier
@@ -760,36 +758,7 @@ fun CaptureHubScreen(
                 }
             }
 
-            // 4. Quick Presets Strip
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    DEMO_WALKTHROUGH_SCENARIOS.forEach { scenario ->
-                        val isSelected = draft.title == scenario.title
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.loadWalkthroughScenario(scenario)
-                            },
-                            label = { Text(stringResource(scenario.tradeType.shortLabelRes())) },
-                            leadingIcon = if (isSelected) {
-                                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                            } else null,
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        )
-                    }
-                }
-            }
-
-            // 5. Room Dimensions (Presets & Steppers)
+            // 4. Room Dimensions (Presets & Steppers)
             item {
                 Card(
                     shape = RoundedCornerShape(16.dp),
@@ -1003,8 +972,12 @@ fun CaptureHubScreen(
                                     text = stringResource(R.string.section_client_job),
                                     style = MaterialTheme.typography.titleSmall
                                 )
+                                val clientSummary = listOf(draft.clientName.trim(), draft.title.trim())
+                                    .filter { it.isNotEmpty() }
+                                    .joinToString(" • ")
+                                    .ifBlank { stringResource(R.string.hint_add_client_details) }
                                 Text(
-                                    text = "${draft.clientName} • ${draft.title}",
+                                    text = clientSummary,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -1172,8 +1145,12 @@ fun CaptureHubScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                    val savedQuoteMeta = listOfNotNull(
+                                        quote.clientName.trim().takeIf { it.isNotEmpty() },
+                                        "${quote.lengthFt}'×${quote.widthFt}'"
+                                    ).joinToString(" • ")
                                     Text(
-                                        text = "${quote.clientName} • ${quote.lengthFt}'×${quote.widthFt}'",
+                                        text = savedQuoteMeta,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

@@ -236,6 +236,21 @@ object FinishPreviewStudio {
         }
         canvas.drawRoundRect(swatchRect, 20f, 20f, swatchBorder)
 
+        val presetLabel = context?.getString(preset.labelRes).orEmpty()
+        if (presetLabel.isNotBlank()) {
+            val swatchTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#0F172A")
+                textSize = 22f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            canvas.drawText(
+                ellipsizeToWidth(presetLabel, swatchTitlePaint, swatchRect.width() - 44f),
+                swatchRect.left + 22f,
+                swatchRect.top + 38f,
+                swatchTitlePaint
+            )
+        }
+
         val hexPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#0F172A")
             textSize = 24f

@@ -1,9 +1,12 @@
 package com.example.ai
 
+import android.content.Context
+import com.example.R
 import com.example.data.ContractorProfileEntity
 import com.example.data.MaterialQualityTier
 import com.example.data.QuoteEntity
 import com.example.data.QuoteLineItem
+import com.example.ui.labelRes
 import java.util.Locale
 import java.util.UUID
 
@@ -80,14 +83,19 @@ object LocalScopeReflexEngine {
     fun answerForAction(
         action: AdvisorQuickAction,
         quote: QuoteEntity,
-        profile: ContractorProfileEntity
+        profile: ContractorProfileEntity,
+        context: Context? = null
     ): String {
         val items = quote.parseLineItems()
         val exclusions = quote.parseExclusions()
         val totalStr = String.format(Locale.US, "$%,.2f", quote.grandTotal)
         val matStr = String.format(Locale.US, "$%,.2f", quote.materialsWithMarkup)
         val labStr = String.format(Locale.US, "$%,.2f", quote.laborSubtotal)
-        val client = quote.clientName.ifBlank { "there" }
+        val defaultClient = context?.getString(R.string.reflex_pitch_default_client) ?: "there"
+        val client = quote.clientName.ifBlank { defaultClient }
+        val company = profile.companyName.ifBlank {
+            context?.getString(R.string.default_company_name) ?: "ScopeCraft"
+        }
 
         return when (action) {
             AdvisorQuickAction.CLIENT_PITCH -> {
@@ -95,20 +103,43 @@ object LocalScopeReflexEngine {
                     .take(2)
                     .joinToString(" + ") { it.name }
                     .ifBlank { quote.title }
-                "Hi $client — here is your ${quote.title} estimate from ${profile.companyName}: $totalStr total " +
+                context?.getString(
+                    R.string.reflex_pitch_format,
+                    client,
+                    quote.title,
+                    company,
+                    totalStr,
+                    quote.lengthFt,
+                    quote.widthFt,
+                    quote.ceilingHeightFt,
+                    matStr,
+                    formatHrs(quote.totalLaborHours),
+                    topTasks
+                ) ?: ("Hi $client — here is your ${quote.title} estimate from $company: $totalStr total " +
                     "(${quote.lengthFt}×${quote.widthFt}×${quote.ceilingHeightFt} ft, $matStr materials, ${formatHrs(quote.totalLaborHours)} hrs labor). " +
-                    "Includes $topTasks and full site protection. Reply YES to lock in your start date."
+                    "Includes $topTasks and full site protection. Reply YES to confirm your start date.")
             }
 
-            AdvisorQuickAction.AUDIT_SCOPE -> buildAuditChecklist(quote, items, exclusions)
+            AdvisorQuickAction.AUDIT_SCOPE -> buildAuditChecklist(quote, items, exclusions, context)
 
             AdvisorQuickAction.PRICE_OBJECTION -> {
-                val tierLabel = runCatching { MaterialQualityTier.valueOf(quote.materialTier).label }
-                    .getOrDefault(quote.materialTier)
-                "This $totalStr quote breaks down cleanly: $matStr covers $tierLabel-grade materials for " +
+                val tierEnum = runCatching { MaterialQualityTier.valueOf(quote.materialTier) }
+                    .getOrDefault(MaterialQualityTier.STANDARD)
+                val tierLabel = context?.getString(tierEnum.labelRes()) ?: tierEnum.label
+                val rateStr = String.format(Locale.US, "%.0f", quote.hourlyLaborRate)
+                context?.getString(
+                    R.string.reflex_objection_format,
+                    totalStr,
+                    matStr,
+                    tierLabel,
+                    quote.netPaintableWallSqFt,
+                    labStr,
+                    formatHrs(quote.totalLaborHours),
+                    rateStr
+                ) ?: ("This $totalStr quote breaks down clearly: $matStr covers $tierLabel-grade materials for " +
                     "${quote.netPaintableWallSqFt} sq ft wall area (incl. prep & markup), and $labStr covers " +
-                    "${formatHrs(quote.totalLaborHours)} skilled labor hours at $${String.format(Locale.US, "%.0f", quote.hourlyLaborRate)}/hr. " +
-                    "If you want to lower cost, we can switch materials to Budget tier or split trim into Phase 2 without cutting prep quality."
+                    "${formatHrs(quote.totalLaborHours)} skilled labor hours at $$rateStr/hr. " +
+                    "To lower cost, we can switch materials to Budget tier or phase trim work without cutting prep quality.")
             }
         }
     }
@@ -116,28 +147,44 @@ object LocalScopeReflexEngine {
     fun answerFreeQuestion(
         question: String,
         quote: QuoteEntity,
-        profile: ContractorProfileEntity
+        profile: ContractorProfileEntity,
+        context: Context? = null
     ): String {
         val q = question.lowercase(Locale.US)
         return when {
             q.contains("sms") || q.contains("text") || q.contains("pitch") || q.contains("message") || q.contains("email") ->
-                answerForAction(AdvisorQuickAction.CLIENT_PITCH, quote, profile)
+                answerForAction(AdvisorQuickAction.CLIENT_PITCH, quote, profile, context)
 
             q.contains("miss") || q.contains("audit") || q.contains("check") || q.contains("risk") || q.contains("forgot") ->
-                answerForAction(AdvisorQuickAction.AUDIT_SCOPE, quote, profile)
+                answerForAction(AdvisorQuickAction.AUDIT_SCOPE, quote, profile, context)
 
             q.contains("price") || q.contains("expensive") || q.contains("discount") || q.contains("cheaper") || q.contains("objection") ->
-                answerForAction(AdvisorQuickAction.PRICE_OBJECTION, quote, profile)
+                answerForAction(AdvisorQuickAction.PRICE_OBJECTION, quote, profile, context)
 
             else -> {
                 val items = quote.parseLineItems()
                 val matCount = items.count { it.category == "MATERIAL" }
                 val labCount = items.count { it.category == "LABOR" }
-                "Quote Snapshot (${quote.title}): ${quote.lengthFt}×${quote.widthFt}×${quote.ceilingHeightFt} ft " +
+                val matStr = String.format(Locale.US, "$%,.2f", quote.materialsWithMarkup)
+                val totalStr = String.format(Locale.US, "$%,.2f", quote.grandTotal)
+                context?.getString(
+                    R.string.reflex_snapshot_format,
+                    quote.title,
+                    quote.lengthFt,
+                    quote.widthFt,
+                    quote.ceilingHeightFt,
+                    quote.netPaintableWallSqFt,
+                    quote.perimeterLinearFt,
+                    matCount,
+                    matStr,
+                    labCount,
+                    formatHrs(quote.totalLaborHours),
+                    totalStr
+                ) ?: ("Quote Snapshot (${quote.title}): ${quote.lengthFt}×${quote.widthFt}×${quote.ceilingHeightFt} ft " +
                     "(${quote.netPaintableWallSqFt} sq ft wall, ${quote.perimeterLinearFt} lf trim) • " +
-                    "$matCount material items ($${String.format(Locale.US, "%,.2f", quote.materialsWithMarkup)}) + " +
+                    "$matCount materials ($matStr) + " +
                     "$labCount labor tasks (${formatHrs(quote.totalLaborHours)} hrs) = " +
-                    "$${String.format(Locale.US, "%,.2f", quote.grandTotal)} total."
+                    "$totalStr total.")
             }
         }
     }
@@ -145,26 +192,45 @@ object LocalScopeReflexEngine {
     private fun buildAuditChecklist(
         quote: QuoteEntity,
         items: List<QuoteLineItem>,
-        exclusions: List<String>
+        exclusions: List<String>,
+        context: Context?
     ): String {
-        val allNames = items.joinToString(" ") { it.name.lowercase(Locale.US) }
+        val allText = items.joinToString(" ") { "${it.skuCode} ${it.name}".lowercase(Locale.US) }
         val flags = mutableListOf<String>()
-        if (!allNames.contains("primer") && !allNames.contains("sealer")) {
-            flags.add("• Primer/stain blocker not listed — add if covering dark colors or raw patches.")
+        if (!allText.contains("prm-") && !allText.contains("pva") && !allText.contains("primer") && !allText.contains("sealer")) {
+            flags.add(
+                context?.getString(R.string.reflex_audit_missing_primer)
+                    ?: "• Primer/stain blocker not listed — add if covering dark colors or raw patches."
+            )
         }
-        if (!allNames.contains("mask") && !allNames.contains("drop") && !allNames.contains("prep") && !allNames.contains("tape")) {
-            flags.add("• Floor protection / masking supplies missing — consider adding a prep kit.")
+        if (!allText.contains("prp-mask") && !allText.contains("mask") && !allText.contains("drop") && !allText.contains("prep") && !allText.contains("tape")) {
+            flags.add(
+                context?.getString(R.string.reflex_audit_missing_masking)
+                    ?: "• Floor protection / masking supplies missing — consider adding a prep kit."
+            )
         }
         if (quote.totalLaborHours < 2.0) {
-            flags.add("• Labor is under 2 hrs — verify minimum trip/setup charge.")
+            flags.add(
+                context?.getString(R.string.reflex_audit_low_labor)
+                    ?: "• Labor is under 2 hrs — verify minimum trip/setup charge."
+            )
         }
         if (exclusions.size < 2) {
-            flags.add("• Only ${exclusions.size} scope exclusion(s) — enable hidden-damage & furniture exclusions.")
+            flags.add(
+                context?.getString(R.string.reflex_audit_few_exclusions_format, exclusions.size)
+                    ?: "• Only ${exclusions.size} scope exclusion(s) — enable hidden-damage & furniture exclusions."
+            )
         }
         return if (flags.isEmpty()) {
-            "Scope looks solid: ${items.size} line items, ${formatHrs(quote.totalLaborHours)} hrs labor, and ${exclusions.size} scope-creep exclusions active."
+            context?.getString(
+                R.string.reflex_audit_solid_format,
+                items.size,
+                formatHrs(quote.totalLaborHours),
+                exclusions.size
+            ) ?: "Scope looks solid: ${items.size} line items, ${formatHrs(quote.totalLaborHours)} hrs labor, and ${exclusions.size} exclusions active."
         } else {
-            "Quick Scope Audit:\n" + flags.joinToString("\n")
+            val header = context?.getString(R.string.reflex_audit_header) ?: "Quick Scope Audit:"
+            "$header\n" + flags.joinToString("\n")
         }
     }
 

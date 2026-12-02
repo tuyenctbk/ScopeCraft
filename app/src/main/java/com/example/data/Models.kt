@@ -526,7 +526,7 @@ data class PriceBookItemEntity(
     val customOverridePrice: Double? = null,
     val isCustomOverride: Boolean = false,
     val coverageInfo: String = "",
-    val supplierReference: String = "Pro Desk Regional Avg"
+    val supplierReference: String = ""
 ) {
     fun priceForTier(tier: MaterialQualityTier): Double {
         if (isCustomOverride && customOverridePrice != null) {
@@ -548,15 +548,15 @@ data class PriceBookItemEntity(
 @Entity(tableName = "contractor_profile")
 data class ContractorProfileEntity(
     @PrimaryKey val id: Int = 1,
-    val companyName: String = "Apex Field Contracting LLC",
-    val contractorName: String = "Marcus Vance",
-    val phone: String = "(512) 555-0194",
-    val licenseNumber: String = "TX-HIC #409821",
+    val companyName: String = "",
+    val contractorName: String = "",
+    val phone: String = "",
+    val licenseNumber: String = "",
     val hourlyLaborRate: Double = 75.0,
     val materialMarkupPercent: Double = 20.0,
     val taxRatePercent: Double = 8.25,
     val defaultMaterialTier: String = MaterialQualityTier.STANDARD.name,
-    val quotesUsedThisMonth: Int = 1,
+    val quotesUsedThisMonth: Int = 0,
     val freeQuotesLimit: Int = 2,
     val isProSubscribed: Boolean = false,
     val simulateOfflineDeadZone: Boolean = false

@@ -89,7 +89,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
-import com.example.domain.OfflineTradeCalculators
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -107,11 +106,9 @@ enum class CameraCaptureMode {
 @Composable
 fun CameraXWalkthroughDialog(
     initialMode: CameraCaptureMode,
-    scenarioTitle: String,
     lengthFt: Int,
     widthFt: Int,
     ceilingFt: Int,
-    scopeChips: List<String>,
     onPhotoCaptured: (Bitmap, String) -> Unit,
     onVideoCaptured: (filePath: String, durationSec: Int, thumbnail: Bitmap?) -> Unit,
     onDismiss: () -> Unit
@@ -278,15 +275,15 @@ fun CameraXWalkthroughDialog(
         val fallbackLabel = context.getString(R.string.label_captured_photo)
         val capture = imageCaptureRef
         if (capture == null || !hasCameraPermission || cameraError != null) {
-            val bmp = previewViewRef?.bitmap ?: OfflineTradeCalculators.renderSyntheticJobsiteFrame(
-                scenarioTitle = scenarioTitle,
-                lengthFt = lengthFt,
-                widthFt = widthFt,
-                ceilingFt = ceilingFt,
-                scopeLabels = scopeChips
-            )
-            onPhotoCaptured(bmp, fallbackLabel)
-            if (captureMode == CameraCaptureMode.PHOTO_CAPTURE) onDismiss()
+            val previewBmp = previewViewRef?.bitmap
+            if (previewBmp != null) {
+                onPhotoCaptured(previewBmp, fallbackLabel)
+                if (captureMode == CameraCaptureMode.PHOTO_CAPTURE) onDismiss()
+            } else {
+                cameraError = context.getString(
+                    if (!hasCameraPermission) R.string.err_camera_denied else R.string.err_camera_unavailable
+                )
+            }
             return
         }
 
@@ -299,30 +296,26 @@ fun CameraXWalkthroughDialog(
                     image.close()
                     ContextCompat.getMainExecutor(context).execute {
                         isCapturingPhoto = false
-                        val finalBmp = bitmap ?: previewViewRef?.bitmap ?: OfflineTradeCalculators.renderSyntheticJobsiteFrame(
-                            scenarioTitle = scenarioTitle,
-                            lengthFt = lengthFt,
-                            widthFt = widthFt,
-                            ceilingFt = ceilingFt,
-                            scopeLabels = scopeChips
-                        )
-                        onPhotoCaptured(finalBmp, fallbackLabel)
-                        if (captureMode == CameraCaptureMode.PHOTO_CAPTURE) onDismiss()
+                        val finalBmp = bitmap ?: previewViewRef?.bitmap
+                        if (finalBmp != null) {
+                            onPhotoCaptured(finalBmp, fallbackLabel)
+                            if (captureMode == CameraCaptureMode.PHOTO_CAPTURE) onDismiss()
+                        } else {
+                            cameraError = context.getString(R.string.err_camera_unavailable)
+                        }
                     }
                 }
 
                 override fun onError(exception: ImageCaptureException) {
                     ContextCompat.getMainExecutor(context).execute {
                         isCapturingPhoto = false
-                        val fallback = previewViewRef?.bitmap ?: OfflineTradeCalculators.renderSyntheticJobsiteFrame(
-                            scenarioTitle = scenarioTitle,
-                            lengthFt = lengthFt,
-                            widthFt = widthFt,
-                            ceilingFt = ceilingFt,
-                            scopeLabels = scopeChips
-                        )
-                        onPhotoCaptured(fallback, fallbackLabel)
-                        if (captureMode == CameraCaptureMode.PHOTO_CAPTURE) onDismiss()
+                        val fallback = previewViewRef?.bitmap
+                        if (fallback != null) {
+                            onPhotoCaptured(fallback, fallbackLabel)
+                            if (captureMode == CameraCaptureMode.PHOTO_CAPTURE) onDismiss()
+                        } else {
+                            cameraError = context.getString(R.string.err_camera_unavailable)
+                        }
                     }
                 }
             }
@@ -336,16 +329,9 @@ fun CameraXWalkthroughDialog(
             return
         }
         if (videoCapture == null || !hasCameraPermission || cameraError != null) {
-            // Emulator / no-camera fallback so user is never blocked
-            val synthetic = OfflineTradeCalculators.renderSyntheticJobsiteFrame(
-                scenarioTitle = scenarioTitle,
-                lengthFt = lengthFt,
-                widthFt = widthFt,
-                ceilingFt = ceilingFt,
-                scopeLabels = scopeChips
+            cameraError = context.getString(
+                if (!hasCameraPermission) R.string.err_camera_denied else R.string.err_camera_unavailable
             )
-            onVideoCaptured("captures/walkthrough_${System.currentTimeMillis()}.mp4", 1, synthetic)
-            onDismiss()
             return
         }
 
@@ -491,7 +477,7 @@ fun CameraXWalkthroughDialog(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            text = "${lengthFt}'×${widthFt}'×${ceilingFt}'",
+                            text = stringResource(R.string.dims_lwh_short_format, lengthFt, widthFt, ceilingFt),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

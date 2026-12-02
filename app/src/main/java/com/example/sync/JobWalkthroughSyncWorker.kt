@@ -40,7 +40,7 @@ class JobWalkthroughSyncWorker(
         val coordinator = WalkthroughSyncBatchCoordinator(
             store = RoomWalkthroughSyncStore(repository),
             quotaGate = UsageQuotaManagerGate(quotaManager),
-            backendGateway = FirebaseAiWalkthroughBackendGateway()
+            backendGateway = FirebaseAiWalkthroughBackendGateway(applicationContext)
         )
 
         val outcome = coordinator.syncPendingWalkthroughs { synced, total ->
