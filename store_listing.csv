@@ -1,0 +1,341 @@
+language_code,language_name,app_name,short_description,full_description
+en-US,English (United States),ScopeCraft: Job Quote Maker,"Turn walkthrough videos, photos, and voice notes into client quotes on site.","ScopeCraft helps painters, drywallers, trim carpenters, and remodelers turn jobsite walkthroughs into clear, itemized quotes in minutes.
+
+Capture every jobsite detail:
+- 3-Mode Capture Hub: Record CameraX video walkthroughs, snap Photos + Voice notes, or start from a Manual Template.
+- AR Room Measurement: Measure length, width, and ceiling height with instant wall, floor, and trim calculations.
+- Quiet Scope Chips: Select common prep, drywall, paint, and trim items with one tap.
+
+Quote accurately online or offline:
+- Offline Trade Calculator & Auto Sync: Generate deterministic quotes from your local price book with zero signal; pending walkthroughs sync automatically once connectivity returns.
+- AI Quote Drafting & Scope Advisor: Turn photos, dimensions, and voice notes into itemized material and labor lines, scope exclusions, and client-ready replies.
+- Finish Preview Studio: Compare paint and finish directions with on-device spec cards or AI before-and-after previews.
+- Flexible AI Controls: Use daily quota, Eco Lite mode, optional Pro plans, or your own Gemini API key (BYOK).
+
+Close jobs on your terms:
+- Custom Price Book: Set SKU rates, hourly labor, material markup, tax rates, and Budget, Standard, or Pro material tiers.
+- Branded PDF & SMS Proposals: Export clean itemized PDFs or send SMS approval summaries directly from the jobsite.
+- Local-First & Ad-Free: Your quotes and pricing stay on your device with zero third-party ads."
+es-ES,Spanish (Spain),ScopeCraft: Presupuestos Obra,"Convierte videos, fotos y voz de obra en presupuestos detallados al instante.","ScopeCraft ayuda a pintores, instaladores de yeso, carpinteros y reformistas a convertir recorridos de obra en presupuestos claros en minutos.
+
+Captura cada detalle en obra:
+- Captura en 3 modos: Graba recorridos en video, toma fotos con notas de voz o usa una plantilla manual.
+- Medición con RA: Calcula largo, ancho, altura, superficie de paredes, piso y molduras al instante.
+- Chips de alcance: Selecciona tareas de preparación, yeso, pintura y molduras con un toque.
+
+Presupuesta con o sin conexión:
+- Cálculo local y sincronización automática: Genera presupuestos desde tu libro de tarifas sin señal; los recorridos pendientes se sincronizan al recuperar conexión.
+- Borrador IA y Asesor de Alcance: Transforma fotos, medidas y notas en partidas de material, mano de obra, exclusiones y respuestas para clientes.
+- Estudio de Acabados: Compara tonos y estilos con fichas locales o vistas previas antes y después.
+- Control flexible de IA: Usa cuota diaria, modo Eco Lite, planes Pro opcionales o tu propia clave API (BYOK).
+
+Cierra trabajos con tus tarifas:
+- Libro de tarifas propio: Ajusta precios SKU, tarifa por hora, margen, impuestos y niveles Económico, Estándar o Pro.
+- Propuestas PDF y SMS: Comparte PDFs profesionales o envía resúmenes por SMS desde la obra.
+- Local y sin anuncios: Tus presupuestos y tarifas se guardan en tu dispositivo sin publicidad."
+fr-FR,French (France),ScopeCraft: Devis Chantier,"Transformez vidéos, photos et notes vocales en devis clients sur chantier.","ScopeCraft aide les peintres, plaquistes, menuisiers et artisans du bâtiment à transformer leurs visites de chantier en devis détaillés en quelques minutes.
+
+Capturez chaque détail sur site :
+- Capture 3 modes : Filmez une visite vidéo, combinez photos et voix ou partez d'un modèle manuel.
+- Mesure RA : Calculez longueur, largeur, hauteur et surfaces murs, sols et plinthes.
+- Puces de travaux : Ajoutez préparation, plâtre, peinture et finitions en un toucher.
+
+Estimez en ligne ou hors ligne :
+- Calculateur local et synchro auto : Chiffrez sans réseau à partir de votre tarif ; les visites en attente se synchronisent dès le retour du signal.
+- Devis IA et Conseiller Portée : Structurez matériaux, main-d'œuvre, exclusions et réponses clients à partir de vos notes et images.
+- Studio Aperçu Finitions : Comparez vos teintes via fiches techniques locales ou aperçus avant-après.
+- Gestion IA souple : Quota quotidien, mode Éco Lite, forfait Pro optionnel ou votre propre clé API (BYOK).
+
+Maîtrisez vos tarifs :
+- Grille tarifaire personnalisée : Réglez prix SKU, taux horaire, marge, taxes et gammes Éco, Standard ou Pro.
+- PDF et SMS prêts à envoyer : Exportez des devis PDF soignés ou envoyez un résumé SMS sur place.
+- Stockage local sans pub : Vos devis et tarifs restent sur votre appareil, sans publicité."
+de-DE,German (Germany),ScopeCraft: Angebot & Aufmaß,"Erstelle aus Baustellen-Videos, Fotos und Sprache direkt fertige Angebote.","ScopeCraft unterstützt Maler, Trockenbauer, Tischler und Handwerker dabei, Baustellenbegehungen in Minuten in klare Angebote zu verwandeln.
+
+Alle Baustellendetails erfassen:
+- 3-Modi-Erfassung: Video-Rundgang aufnehmen, Fotos mit Sprachnotiz erfassen oder manuelle Vorlage nutzen.
+- AR-Raummaß: Länge, Breite und Raumhöhe messen samt Wand-, Boden- und Leistenberechnung.
+- Leistungs-Chips: Typische Vorarbeiten, Trockenbau-, Maler- und Leistenposten per Tipp wählen.
+
+Online oder offline kalkulieren:
+- Offline-Rechner & Auto-Sync: Kalkuliere ohne Empfang aus deiner Preisliste; offene Begehungen werden bei Netzempfang automatisch synchronisiert.
+- KI-Angebot & Scope-Berater: Erstelle Material- und Lohnpositionen, klare Ausschlüsse sowie Antworten für Kunden.
+- Finish-Vorschau-Studio: Vergleiche Farbwirkungen per lokaler Spezifikationskarte oder Vorher-Nachher-Vorschau.
+- Flexible KI-Nutzung: Tageskontingent, Eco-Lite-Modus, optionale Pro-Pläne oder eigener API-Schlüssel (BYOK).
+
+Eigene Preise, schneller Abschluss:
+- Eigene Preisliste: SKU-Preise, Stundensatz, Aufschlag, Steuer sowie Basis-, Standard- und Pro-Stufen anpassen.
+- PDF- & SMS-Angebote: Versende professionelle PDFs oder kompakte SMS-Zusammenfassungen direkt vor Ort.
+- Lokal & werbefrei: Deine Daten bleiben auf deinem Gerät – ohne Drittanbieter-Werbung."
+pt-BR,Portuguese (Brazil),ScopeCraft: Orçamento Obra,"Transforme vídeos, fotos e áudio de vistoria em orçamentos detalhados.","ScopeCraft ajuda pintores, gesseiros, marceneiros e profissionais de reforma a transformar vistorias em orçamentos claros em minutos.
+
+Registre cada detalhe na obra:
+- Captura em 3 modos: Grave vistorias em vídeo, una fotos e voz ou use um modelo manual.
+- Medição com RA: Calcule comprimento, largura, pé-direito, área de paredes, piso e rodapés.
+- Chips de escopo: Selecione preparo, gesso, pintura e acabamentos com um toque.
+
+Orce com ou sem internet:
+- Cálculo offline e sincronização automática: Gere orçamentos com sua tabela local mesmo sem sinal; vistorias pendentes sincronizam ao reconectar.
+- Rascunho IA e Consultor de Escopo: Estruture materiais, mão de obra, exclusões e respostas claras para clientes.
+- Estúdio de Acabamentos: Compare tons com fichas técnicas locais ou prévias de antes e depois.
+- Controle flexível de IA: Use cota diária, modo Eco Lite, plano Pro opcional ou sua própria chave API (BYOK).
+
+Feche projetos com suas taxas:
+- Tabela de preços própria: Ajuste valores SKU, hora técnica, margem, impostos e níveis Econômico, Padrão ou Pro.
+- Propostas em PDF e SMS: Exporte PDFs profissionais ou envie resumos por SMS direto da obra.
+- Local e sem anúncios: Seus orçamentos e preços ficam no dispositivo sem publicidade."
+it-IT,Italian (Italy),ScopeCraft: Preventivi Lavori,"Trasforma video, foto e note vocali del sopralluogo in preventivi pronti.","ScopeCraft aiuta imbianchini, cartongessisti, falegnami e imprese di ristrutturazione a trasformare i sopralluoghi in preventivi chiari in pochi minuti.
+
+Raccogli ogni dettaglio in cantiere:
+- Acquisizione in 3 modalità: Registra video del sopralluogo, scatta foto con voce o usa un modello manuale.
+- Misurazione AR: Calcola lunghezza, larghezza, altezza e superfici di pareti, pavimenti e profili.
+- Chip rapidi di lavoro: Seleziona preparazione, cartongesso, tinteggiatura e finiture con un tocco.
+
+Preventiva online o offline:
+- Calcolo offline e sincronizzazione automatica: Genera preventivi dal tuo listino anche senza rete; i sopralluoghi in coda si sincronizzano al ritorno del segnale.
+- Bozza IA e Consulente Preventivo: Organizza materiali, manodopera, esclusioni e risposte ai clienti.
+- Studio Anteprima Finiture: Confronta colori con schede tecniche locali o anteprime prima e dopo.
+- Controllo IA flessibile: Quota giornaliera, modalità Eco Lite, piani Pro opzionali o chiave API personale (BYOK).
+
+Gestisci il tuo listino:
+- Listino personalizzato: Imposta prezzi SKU, tariffa oraria, ricarico, tasse e livelli Base, Standard o Pro.
+- Proposte PDF e SMS: Condividi PDF professionali o invia riepiloghi SMS direttamente dal cantiere.
+- Locale e senza pubblicità: I tuoi dati restano sul dispositivo senza annunci."
+nl-NL,Dutch (Netherlands),ScopeCraft: Werkoffertes,"Zet rondgangvideo's, foto's en spraak direct om in klantoffertes.","ScopeCraft helpt schilders, stukadoors, timmerlieden en renovatiebedrijven om werkopnames binnen enkele minuten om te zetten in duidelijke offertes.
+
+Leg elk detail op locatie vast:
+- 3-modi opnamehub: Neem rondgangvideo's op, combineer foto's met spraak of gebruik een handmatig sjabloon.
+- AR-ruimtemeting: Bereken lengte, breedte, plafondhoogte, wand-, vloer- en plintmaten direct.
+- Snelle werkpakketten: Kies voorbereiding, gips, schilderwerk en afwerking met één tik.
+
+Offerte maken met of zonder bereik:
+- Offline calculator & auto-sync: Reken zonder verbinding vanuit je eigen prijslijst; wachtende opnames synchroniseren zodra er weer netwerk is.
+- AI-offerte & Scope-adviseur: Zet foto's, maten en notities om in materiaal- en urenregels, uitsluitingen en klantantwoorden.
+- Afwerkingsstudio: Vergelijk kleuren via lokale specificatiekaarten of voor-en-na voorbeelden.
+- Flexibele AI-keuze: Dagelijks tegoed, Eco Lite-modus, optioneel Pro-plan of eigen API-sleutel (BYOK).
+
+Werk met je eigen tarieven:
+- Eigen prijsboek: Pas SKU-prijzen, uurtarief, marge, btw en Budget-, Standaard- of Pro-niveaus aan.
+- PDF- & SMS-offertes: Deel verzorgde PDF-offertes of stuur directe SMS-samenvattingen vanaf de klus.
+- Lokaal & zonder advertenties: Je offertes en tarieven blijven op je toestel zonder reclame."
+pl-PL,Polish (Poland),ScopeCraft: Wyceny i Kosztorys,"Zamień wideo, zdjęcia i notatki głosowe z pomiaru w gotową wycenę.","ScopeCraft pomaga malarzom, ekipom g-k, stolarzom i firmom remontowym zamieniać wizje lokalne w czytelne kosztorysy w kilka minut.
+
+Zbierz każdy szczegół na budowie:
+- 3 tryby rejestracji: Nagrywaj obchody wideo, łącz zdjęcia z notatką głosową lub użyj szablonu ręcznego.
+- Pomiar AR: Obliczaj długość, szerokość, wysokość oraz powierzchnię ścian, podłóg i listew.
+- Szybkie tagi prac: Dodawaj przygotowanie, gładzie, malowanie i wykończenia jednym dotknięciem.
+
+Wyceniaj online i offline:
+- Kalkulator offline i auto-sync: Twórz wyceny z własnego cennika nawet bez zasięgu; oczekujące obchody zsynchronizują się po powrocie sieci.
+- Szkic AI i Doradca Zakresu: Zamieniaj zdjęcia, wymiary i notatki w pozycje materiałów, robocizny, wyłączenia i odpowiedzi dla klienta.
+- Studio Wykończeń: Porównuj kolory na lokalnych kartach specyfikacji lub podglądach przed i po.
+- Elastyczna kontrola AI: Dzienna pula, tryb Eco Lite, opcjonalny plan Pro lub własny klucz API (BYOK).
+
+Własne stawki i szybka akceptacja:
+- Własny cennik: Ustaw ceny SKU, stawkę godzinową, marżę, podatki oraz warianty Ekonomiczny, Standard i Pro.
+- Oferty PDF i SMS: Eksportuj estetyczne pliki PDF lub wyślij podsumowanie SMS prosto z budowy.
+- Lokalnie i bez reklam: Twoje wyceny i cennik zostają na urządzeniu bez reklam."
+ru-RU,Russian (Russia),ScopeCraft: Сметы на объекте,"Превращайте видео, фото и голосовые заметки осмотра в точные сметы.","ScopeCraft помогает малярам, гипсокартонщикам, плотникам и мастерам ремонта быстро превращать осмотр объекта в понятную смету.
+
+Фиксируйте всё на объекте:
+- 3 режима съёмки: Запись видеоосмотра, фото с голосовыми заметками или ручной шаблон.
+- Замер AR: Расчёт длины, ширины, высоты потолка, площади стен, пола и периметра.
+- Быстрые виды работ: Выбирайте подготовку, отделку, покраску и плинтусы одним касанием.
+
+Сметы онлайн и офлайн:
+- Офлайн-калькулятор и автосинхронизация: Считайте по своему прайсу без связи; ожидающие осмотры синхронизируются при появлении сети.
+- ИИ-смета и Советник: Формируйте позиции материалов, работ, исключения и ответы клиенту на основе фото и замеров.
+- Студия отделки: Сравнивайте оттенки с помощью локальных карт отделки или предпросмотра до и после.
+- Гибкие настройки ИИ: Дневной лимит, режим Эко Лайт, опциональный план Про или свой ключ API (BYOK).
+
+Ваши расценки и быстрое согласование:
+- Свой прайс-лист: Настраивайте цены SKU, ставку за час, наценку, налоги и уровни Эконом, Стандарт и Про.
+- PDF и SMS-предложения: Отправляйте аккуратные PDF-сметы или краткий расчёт по SMS прямо с объекта.
+- Локально и без рекламы: Сметы и прайс хранятся на устройстве без сторонней рекламы."
+tr-TR,Turkish (Turkey),ScopeCraft: Keşif ve Teklif,"Şantiye videosu, fotoğraf ve ses notlarını anında müşteri teklifine dönüştür.","ScopeCraft; boya, alçıpan, marangozluk ve tadilat ustalarının saha keşiflerini dakikalar içinde ayrıntılı tekliflere dönüştürmesine yardımcı olur.
+
+Sahadaki her detayı yakala:
+- 3 Modlu Kayıt: Video keşfi kaydet, fotoğraf + sesli not al veya manuel şablonla başla.
+- AR Oda Ölçümü: Uzunluk, genişlik, tavan yüksekliği ile duvar, zemin ve süpürgelik hesabını anında çıkar.
+- Hızlı İş Etiketleri: Hazırlık, alçı, boya ve çıta kalemlerini tek dokunuşla ekle.
+
+Çevrimiçi veya çevrimdışı teklif hazırla:
+- Çevrimdışı Hesaplama ve Otomatik Eşitleme: Şebeke olmadan kendi fiyat listenden teklif oluştur; bekleyen keşifler bağlantı gelince otomatik eşitlenir.
+- Yapay Zeka Teklifi ve Kapsam Danışmanı: Fotoğraf, ölçü ve notlardan malzeme, işçilik, hariç tutulanlar ve müşteri yanıtları oluştur.
+- Bitiş Önizleme Stüdyosu: Cihaz içi kartlar veya öncesi-sonrası önizlemeleriyle renk seçeneklerini karşılaştır.
+- Esnek Yapay Zeka Seçenekleri: Günlük kota, Eco Lite modu, isteğe bağlı Pro planlar veya kendi API anahtarın (BYOK).
+
+Kendi fiyatlarınla işi kapat:
+- Özel Fiyat Listesi: SKU fiyatları, saatlik işçilik, kâr marjı, vergi ve Ekonomik, Standart, Pro seviyelerini düzenle.
+- PDF ve SMS Teklifleri: Şantiyeden doğrudan düzenli PDF veya SMS özeti paylaş.
+- Yerel ve Reklamsız: Tekliflerin ve fiyatların cihazında güvenle saklanır, reklam içermez."
+uk,Ukrainian (Ukraine),ScopeCraft: Кошторис робіт,"Перетворюйте відео, фото й голосові нотатки огляду на точні кошториси.","ScopeCraft допомагає малярам, майстрам гіпсокартону, теслям і ремонтним бригадам перетворювати огляд об'єкта на чіткий кошторис за хвилини.
+
+Фіксуйте деталі на об'єкті:
+- 3 режими зйомки: Відеоогляд, фото з голосовими нотатками або ручний шаблон.
+- Вимірювання AR: Миттєвий розрахунок довжини, ширини, висоти, площі стін, підлоги й периметра.
+- Швидкі види робіт: Обирайте підготовку, шпаклювання, фарбування та оздоблення одним дотиком.
+
+Кошториси онлайн і офлайн:
+- Офлайн-калькулятор та автосинхронізація: Рахуйте за власним прайсом без зв'язку; огляди в черзі синхронізуються щойно з'явиться мережа.
+- ШІ-кошторис і Радник обсягу: Створюйте позиції матеріалів, робіт, винятки та відповіді клієнтам із фото й замірів.
+- Студія оздоблення: Порівнюйте кольори на локальних картках специфікації або перегляді до і після.
+- Гнучке керування ШІ: Денний ліміт, режим Еко Лайт, опційний план Про або власний API-ключ (BYOK).
+
+Ваші тарифи й швидке погодження:
+- Власний прайс-лист: Налаштовуйте ціни SKU, погодинну ставку, націнку, податки та рівні Економ, Стандарт і Про.
+- PDF та SMS-пропозиції: Експортуйте охайні PDF або надсилайте стислі SMS просто з об'єкта.
+- Локально й без реклами: Дані та розцінки зберігаються на вашому пристрої без реклами."
+ar,Arabic,ScopeCraft: عروض أسعار أعمال,حوّل فيديو وصور وملاحظات المعاينة الصوتية إلى عرض سعر مفصل في الموقع.,"يساعد ScopeCraft المقاولين وفنيي الدهان والجبس والنجارة والترميم على تحويل جولات المعاينة إلى عروض أسعار واضحة ومفصلة خلال دقائق.
+
+التقط كل تفاصيل الموقع:
+- التقاط بثلاثة أوضاع: سجل جولة فيديو، أو التقط صوراً مع ملاحظات صوتية، أو ابدأ بقالب يدوي.
+- قياس بالواقع المعزز: احسب الطول والعرض والارتفاع ومساحة الجدران والأرضيات والحواف فوراً.
+- بطاقات أعمال سريعة: اختر بنود التجهيز والجبس والدهان والتشطيب بلمسة واحدة.
+
+تسعير دقيق متصل أو بدون إنترنت:
+- حاسبة محلية ومزامنة تلقائية: أنشئ عروضاً من قائمة أسعارك بدون شبكة، وتتم مزامنة الجولات المعلقة تلقائياً عند عودة الاتصال.
+- مسودة ذكية ومستشار النطاق: حوّل الصور والمقاسات والملاحظات إلى بنود مواد وعمالة واستثناءات واضحة وردود للعملاء.
+- استوديو معاينة التشطيب: قارن الألوان عبر بطاقات مواصفات محلية أو معاينات قبل وبعد.
+- تحكم مرن بالذكاء الاصطناعي: رصيد يومي، وضع اقتصادي، خطط Pro اختيارية، أو مفتاح API خاص بك (BYOK).
+
+أسعارك الخاصة وإغلاق أسرع:
+- دليل أسعار مخصص: عدّل أسعار البنود وأجر الساعة وهامش الربح والضريبة وفئات المواد.
+- عروض PDF ورسائل نصية: صدّر ملفات PDF احترافية أو أرسل ملخصاً نصياً مباشرة من الموقع.
+- تخزين محلي بدون إعلانات: تبقى عروضك وأسعارك على جهازك دون أي إعلانات."
+hi-IN,Hindi (India),ScopeCraft: जॉब कोट मेकर,"साइट वीडियो, फोटो और वॉइस नोट्स से तुरंत आइटम-वार क्लाइंट कोट बनाएं।","ScopeCraft पेंटर, ड्राईवॉल, कारपेंटर और रीमॉडलिंग ठेकेदारों को साइट विज़िट से कुछ ही मिनटों में स्पष्ट और आइटम-वार कोट बनाने में मदद करता है।
+
+साइट का हर विवरण कैप्चर करें:
+- 3-मोड कैप्चर हब: वीडियो वॉकथ्रू रिकॉर्ड करें, फोटो + वॉइस नोट्स लें या मैनुअल टेम्पलेट उपयोग करें।
+- AR रूम माप: लंबाई, चौड़ाई और ऊंचाई से दीवार, फर्श और ट्रिम की तुरंत गणना पाएं।
+- क्विक स्कोप चिप्स: एक टैप में तैयारी, ड्राईवॉल, पेंट और ट्रिम आइटम चुनें।
+
+ऑनलाइन या ऑफ़लाइन सटीक अनुमान:
+- ऑफ़लाइन कैलकुलेटर और ऑटो सिंक: बिना नेटवर्क के अपनी प्राइस बुक से कोट बनाएं; नेटवर्क आते ही पेंडिंग वॉकथ्रू अपने-आप सिंक होते हैं।
+- AI कोट ड्राफ्ट और स्कोप एडवाइज़र: फोटो, माप और नोट्स से सामग्री, श्रम, बहिष्करण और क्लाइंट उत्तर तैयार करें।
+- फिनिश प्रीव्यू स्टूडियो: ऑन-डिवाइस स्पेक कार्ड या बिफोर-आफ्टर प्रीव्यू से रंग विकल्प तुलना करें।
+- लचीला AI नियंत्रण: दैनिक कोटा, इको लाइट मोड, वैकल्पिक Pro प्लान या अपनी API कुंजी (BYOK) उपयोग करें।
+
+अपनी दरें प्रबंधित करें:
+- कस्टम प्राइस बुक: SKU दरें, प्रति घंटा श्रम, मार्कअप, टैक्स और बजट, स्टैंडर्ड या प्रो स्तर सेट करें।
+- PDF और SMS प्रस्ताव: साइट से सीधे साफ PDF शेयर करें या SMS सारांश भेजें।
+- लोकल-फर्स्ट और विज्ञापन-मुक्त: आपके कोट और दरें आपके डिवाइस पर सुरक्षित रहती हैं।"
+id,Indonesian,ScopeCraft: Penawaran Proyek,"Ubah video survei, foto, dan catatan suara menjadi penawaran rinci di lokasi.","ScopeCraft membantu tukang cat, drywall, kayu, dan kontraktor renovasi mengubah survei lokasi menjadi penawaran kerja terperinci dalam hitungan menit.
+
+Tangkap setiap detail lokasi:
+- Hub Tangkap 3 Mode: Rekam video survei, ambil foto + catatan suara, atau pakai templat manual.
+- Pengukuran Ruang AR: Hitung panjang, lebar, tinggi plafon, luas dinding, lantai, dan lis secara instan.
+- Chip Lingkup Cepat: Pilih item persiapan, drywall, cat, dan lis dengan satu ketukan.
+
+Estimasi akurat online atau offline:
+- Kalkulator Offline & Sinkronisasi Otomatis: Buat penawaran dari daftar harga lokal tanpa sinyal; survei tertunda otomatis disinkronkan saat koneksi kembali.
+- Draf AI & Penasihat Lingkup: Ubah foto, ukuran, dan catatan menjadi rincian bahan, upah, pengecualian, serta balasan klien.
+- Studio Pratinjau Finishing: Bandingkan pilihan warna lewat kartu spesifikasi lokal atau pratinjau sebelum-sesudah.
+- Kontrol AI Fleksibel: Gunakan kuota harian, mode Eco Lite, paket Pro opsional, atau kunci API sendiri (BYOK).
+
+Kelola tarif Anda sendiri:
+- Buku Harga Kustom: Atur tarif SKU, upah per jam, margin, pajak, dan tingkat Hemat, Standar, atau Pro.
+- Proposal PDF & SMS: Ekspor PDF rapi atau kirim ringkasan persetujuan SMS langsung dari lokasi.
+- Penyimpanan Lokal Tanpa Iklan: Penawaran dan daftar harga tersimpan di perangkat Anda tanpa iklan."
+vi,Vietnamese,ScopeCraft: Báo Giá Công Trình,"Biến video khảo sát, ảnh và giọng nói thành báo giá chi tiết tại công trình.","ScopeCraft giúp thợ sơn, thạch cao, mộc và nhà thầu cải tạo biến buổi khảo sát công trình thành báo giá rõ ràng, chi tiết chỉ trong vài phút.
+
+Ghi nhận đầy đủ tại công trình:
+- 3 chế độ thu thập: Quay video khảo sát, chụp ảnh kèm ghi chú giọng nói hoặc dùng mẫu thủ công.
+- Đo phòng AR: Tính nhanh dài, rộng, cao trần cùng diện tích tường, sàn và phào chỉ.
+- Thẻ hạng mục nhanh: Chọn công việc chuẩn bị, thạch cao, sơn và phào chỉ bằng một chạm.
+
+Báo giá chính xác cả trực tuyến và ngoại tuyến:
+- Tính toán ngoại tuyến & tự đồng bộ: Lập báo giá theo bảng giá cục bộ ngay cả khi mất sóng; khảo sát chờ sẽ tự đồng bộ khi có mạng.
+- Soạn thảo AI & Cố vấn phạm vi: Chuyển ảnh, kích thước và ghi chú thành vật tư, nhân công, mục loại trừ và phản hồi khách hàng.
+- Studio xem trước hoàn thiện: So sánh màu sơn qua thẻ thông số tại máy hoặc ảnh xem trước trước-sau.
+- Linh hoạt điều khiển AI: Dùng hạn mức hằng ngày, chế độ Tiết kiệm, gói Pro tùy chọn hoặc khóa API riêng (BYOK).
+
+Chủ động đơn giá và chốt việc nhanh:
+- Bảng giá tùy chỉnh: Chỉnh giá SKU, công theo giờ, lợi nhuận, thuế và mức Tiết kiệm, Tiêu chuẩn, Pro.
+- Báo giá PDF & SMS: Xuất file PDF chuyên nghiệp hoặc gửi tóm tắt SMS ngay tại công trình.
+- Lưu trữ cục bộ, không quảng cáo: Dữ liệu và đơn giá nằm trên thiết bị của bạn."
+th,Thai,ScopeCraft: ใบเสนอราคางานช่าง,เปลี่ยนวิดีโอสำรวจ ภาพถ่าย และเสียงพูดเป็นใบเสนอราคาชัดเจนหน้างาน,"ScopeCraft ช่วยช่างทาสี ช่างฝ้าผนัง ช่างไม้ และผู้รับเหมาปรับปรุงบ้าน เปลี่ยนการสำรวจหน้างานเป็นใบเสนอราคาแบบแยกรายการได้ในไม่กี่นาที
+
+เก็บรายละเอียดครบทุกจุดหน้างาน:
+- บันทึกได้ 3 โหมด: ถ่ายวิดีโอสำรวจ ถ่ายภาพพร้อมบันทึกเสียง หรือใช้เทมเพลตกรอกเอง
+- วัดขนาดห้องด้วย AR: คำนวณกว้าง ยาว สูง พื้นที่ผนัง พื้น และความยาวบัวได้ทันที
+- ปุ่มเลือกขอบเขตงานไว: เลือกงานเตรียมพื้นผิว ยิปซัม ทาสี และบัวได้ในแตะเดียว
+
+ประเมินราคาแม่นยำทั้งออนไลน์และออฟไลน์:
+- คำนวณออฟไลน์และซิงก์อัตโนมัติ: สร้างใบเสนอราคาจากตารางราคาในเครื่องได้แม้ไม่มีสัญญาณ และซิงก์รายการรออัตโนมัติเมื่อเชื่อมต่ออีกครั้ง
+- ร่างราคาด้วย AI และผู้ช่วยขอบเขตงาน: แปลงภาพ ขนาด และบันทึกเป็นรายการวัสดุ ค่าแรง ข้อยกเว้น และข้อความตอบลูกค้า
+- สตูดิโอพรีวิวงานสี: เปรียบเทียบโทนสีด้วยการ์ดสเปกในเครื่องหรือภาพพรีวิวก่อน-หลัง
+- จัดการ AI ยืดหยุ่น: ใช้โควตารายวัน โหมดประหยัด แพ็กเกจ Pro เสริม หรือคีย์ API ของคุณเอง (BYOK)
+
+คุมราคาเองและปิดงานไว:
+- ตารางราคากำหนดเอง: ตั้งราคา SKU ค่าแรงรายชั่วโมง กำไร ภาษี และเกรดวัสดุ ประหยัด มาตรฐาน หรือโปร
+- ส่งออก PDF และ SMS: แชร์ไฟล์ PDF ที่เรียบร้อยหรือส่งสรุปทาง SMS ได้จากหน้างาน
+- เก็บข้อมูลในเครื่อง ไม่มีโฆษณา: ใบเสนอราคาและตารางราคาอยู่บนเครื่องของคุณอย่างเป็นส่วนตัว"
+ja-JP,Japanese (Japan),ScopeCraft: 現場見積作成,現場の動画・写真・音声メモから明細付き見積書をその場で作成。,"ScopeCraftは、塗装・内装・大工・リフォーム施工者向けに、現場調査から分かりやすい明細見積書を数分で作成できるアプリです。
+
+現場情報をすばやく記録:
+- 3モード記録ハブ: 動画ウォークスルー撮影、写真＋音声メモ、手動テンプレートから選択可能。
+- AR寸法計測: 部屋の縦・横・天井高から壁面積・床面積・巾木長さを即座に算出。
+- クイック項目チップ: 下地処理、ボード、塗装、造作項目をタップで追加。
+
+オンラインでもオフラインでも正確に見積:
+- オフライン計算＆自動同期: 圏外でも単価表から即計算。保留中の調査は回線復帰後に自動同期。
+- AI見積作成＆スコープ相談: 写真・寸法・メモから材料費・工賃・対象外事項・顧客向け文面を整理。
+- 仕上プレビュースタジオ: 端末内仕様カードやビフォーアフター案で色味を比較。
+- 柔軟なAI設定: 1日上限、エコライト、任意のProプラン、または自身のAPIキー（BYOK）に対応。
+
+自社単価でスムーズに受注:
+- カスタム単価表: SKU単価、時間単価、諸経費率、税率、グレード（エコ・標準・プロ）を自由に設定。
+- PDF・SMS提案出力: 現場から直接PDF共有やSMS要約の送信が可能。
+- 端末保存＆広告なし: 見積と単価データは端末に保存され、広告は表示されません。"
+ko-KR,Korean (South Korea),ScopeCraft: 현장 견적서 작성,현장 영상·사진·음성 메모를 항목별 고객 견적서로 즉시 변환하세요.,"ScopeCraft는 도장, 석고보드, 목공, 리모델링 시공자가 현장 실측 내용을 몇 분 만에 깔끔한 견적서로 정리하도록 돕습니다.
+
+현장 정보를 빠짐없이 기록:
+- 3가지 캡처 모드: 동영상 현장 투어 녹화, 사진+음성 메모, 수동 템플릿 중 선택하세요.
+- AR 공간 측정: 가로·세로·천장 높이로 벽면, 바닥, 몰딩 길이를 즉시 계산합니다.
+- 빠른 작업 칩: 밑작업, 보드, 도장, 마감 항목을 한 번의 탭으로 추가하세요.
+
+온라인과 오프라인 모두 정확하게:
+- 오프라인 계산 및 자동 동기화: 통신이 안 되는 현장에서도 자체 단가표로 견적을 산출하고, 연결 복구 시 대기 항목을 자동 동기화합니다.
+- AI 견적 초안 및 범위 조언: 사진·치수·메모를 자재비, 인건비, 제외 사항, 고객 응대 문구로 정리합니다.
+- 마감 프리뷰 스튜디오: 온디바이스 스펙 카드나 전후 비교 미리보기로 색상을 제안하세요.
+- 유연한 AI 제어: 일일 한도, 에코 라이트 모드, 선택형 Pro 플랜 또는 본인 API 키(BYOK)를 지원합니다.
+
+내 단가로 빠르게 계약:
+- 맞춤 단가표: SKU 단가, 시간당 인건비, 마진, 세율 및 실속·표준·프로 등급을 설정하세요.
+- PDF 및 SMS 제안서: 현장에서 바로 깔끔한 PDF를 공유하거나 SMS 요약을 전송할 수 있습니다.
+- 기기 저장 및 광고 없음: 견적과 단가 데이터는 기기에 안전하게 보관되며 광고가 없습니다."
+zh-CN,Chinese (Simplified),ScopeCraft：工地报价单,将现场视频、照片与语音备注快速生成明细客户报价单。,"ScopeCraft 帮助油漆工、石膏板工、木工和翻新承包商在几分钟内将现场勘察转化为清晰的分项报价单。
+
+完整记录现场细节：
+- 三模式采集中心：支持视频巡检录像、照片+语音备注，或使用手动模板录入。
+- AR 房间测量：测量长宽高，实时计算墙面面积、地面面积与踢脚线长度。
+- 快捷工序标签：一键勾选基层处理、石膏板、涂装及收边项目。
+
+在线离线均可精准估价：
+- 离线计算器与自动同步：无信号时也能按本地价目表生成报价；待处理巡检在恢复网络后自动同步。
+- AI 报价草拟与范围顾问：根据照片、尺寸与备注整理材料、人工、不含项目及客户沟通话术。
+- 涂装效果工作室：通过本地规格卡或前后对比预览直观展示色彩方案。
+- 灵活的 AI 控制：支持每日额度、省流轻量模式、可选 Pro 方案或自带 API 密钥（BYOK）。
+
+自主定价，高效成交：
+- 自定义价目表：自由调整 SKU 单价、工时费、加价率、税率以及经济、标准、专业档次。
+- PDF 与短信报价：在现场直接导出规范 PDF 或发送短信确认摘要。
+- 本地优先且无广告：报价与单价保存在本地设备，无第三方广告打扰。"
+zh-TW,Chinese (Traditional),ScopeCraft：工地報價單,將現場影片、照片與語音備註快速轉成明細客戶報價單。,"ScopeCraft 協助油漆、隔間、木工與翻新承包商在幾分鐘內將現場勘查轉化為清楚的分項報價單。
+
+完整記錄現場細節：
+- 三模式採集中心：支援影片巡檢錄影、照片＋語音備註，或使用手動範本建立。
+- AR 空間測量：量測長寬高，即時計算牆面面積、地面面積與踢腳線長度。
+- 快捷工序標籤：一鍵選取前置處理、板材、塗裝與收邊項目。
+
+線上離線皆可精準估價：
+- 離線計算與自動同步：無訊號時也能依本機價目表產出報價；待處理巡檢在恢復連線後自動同步。
+- AI 報價草擬與範圍顧問：依照片、尺寸與備註整理材料、工資、不含項目與客戶回覆草稿。
+- 塗裝預覽工作室：透過本機規格卡或前後對比預覽協助客戶確認配色方向。
+- 彈性 AI 控制：支援每日額度、省流輕量模式、選用 Pro 方案或自備 API 金鑰（BYOK）。
+
+自主定價，快速成交：
+- 自訂價目表：調整 SKU 單價、工時費、利潤率、稅率與經濟、標準、專業等級。
+- PDF 與簡訊報價：在現場直接匯出整齊的 PDF 或傳送簡訊確認摘要。
+- 本機優先且無廣告：報價與單價儲存在您的裝置上，無第三方廣告。"

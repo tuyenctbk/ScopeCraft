@@ -1,0 +1,6 @@
+{
+  "name": "ScopeCraft",
+  "description": "AI video-to-estimate and offline field quoting tool for solo contractors with smart fallbacks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

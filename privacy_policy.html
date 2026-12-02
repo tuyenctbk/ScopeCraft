@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — ScopeCraft</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #f97316;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #ea580c;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.25;
+    }
+    .meta {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    h2 {
+      margin-top: 28px;
+      margin-bottom: 10px;
+      font-size: 19px;
+      color: var(--text);
+    }
+    p, li {
+      font-size: 15px;
+      color: var(--muted);
+    }
+    ul {
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 16px 0;
+    }
+    footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="badge">ScopeCraft Android Application</div>
+      <h1>Privacy Policy</h1>
+      <p class="meta">
+        Effective Date: December 1, 2026 &nbsp;|&nbsp; Package ID: <code>com.soloprono.scopecraft</code>
+      </p>
+    </header>
+
+    <p>
+      This Privacy Policy explains how <strong>ScopeCraft</strong> ("we", "our", or "the app") handles information when you use our mobile application on Android devices. ScopeCraft is designed as an offline-first estimating tool for contractors and tradespeople, keeping your business records under your control on your device.
+    </p>
+
+    <h2>1. Data Stored Locally on Your Device</h2>
+    <p>
+      Most information created in ScopeCraft is stored strictly on your device using Android local storage (Room SQLite database, Jetpack DataStore, and SharedPreferences):
+    </p>
+    <ul>
+      <li><strong>Contractor Profile &amp; Price Book:</strong> Company name, contact name, license number, hourly labor rate, material markup, tax rate, and custom SKU pricing.</li>
+      <li><strong>Jobsite Walkthroughs &amp; Quotes:</strong> Job titles, room dimensions, scope selections, voice note transcripts, line items, exclusions, client contact details you enter (name, phone number, address), and captured room photos or walkthrough video clips.</li>
+      <li><strong>Offline Sync Queue:</strong> Pending job walkthroughs recorded while offline are saved locally and automatically processed via Android <strong>WorkManager</strong> once network connectivity is restored.</li>
+      <li><strong>Local Usage &amp; Event Logs:</strong> On-device usage counters (AI credit/quota tracking, launch counts, completed quote counts, and basic feature event timestamps stored in Jetpack DataStore) used solely to manage daily AI quotas and keep in-app prompts (update, rate, share, and optional support reminders) infrequent and non-intrusive. These logs stay on your device and are never sold or shared with ad networks.</li>
+      <li><strong>Optional Bring-Your-Own API Key (BYOK):</strong> If you choose to enter your own Gemini API key in Settings, it is stored locally on your device only and used directly for your AI requests.</li>
+    </ul>
+
+    <h2>2. Optional Cloud AI Processing</h2>
+    <p>
+      ScopeCraft works fully offline using its deterministic local trade calculator, local Quote Scope Reflex advisor, and on-device Finish Spec Card renderer. When you explicitly request cloud AI features while online—such as <strong>AI Quote Generation</strong>, the <strong>Quote Scope Advisor</strong>, or the <strong>Before &amp; After Finish Preview Studio</strong>—the app sends only the relevant jobsite inputs (such as room dimensions, selected trade/scope items, voice notes, your advisor question, or downscaled captured room photos) to Google's Gemini AI service via <strong>Firebase AI Logic</strong> (protected by <strong>Firebase App Check</strong>) or via your own configured Gemini API key.
+    </p>
+    <p>
+      Firebase AI Logic and Firebase App Check are provided by Google LLC and process requests in accordance with Google's privacy terms:
+      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">https://policies.google.com/privacy</a>
+      and
+      <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">https://firebase.google.com/support/privacy</a>.
+    </p>
+
+    <h2>3. Device Permissions &amp; System Features</h2>
+    <div class="card">
+      <ul>
+        <li><strong>Camera (<code>CAMERA</code>, Optional):</strong> Requested only when you open the Capture Hub or AR Measurement tool to record jobsite walkthrough videos or capture calibrated room frames. You can decline camera access and still pick photos or enter dimensions manually.</li>
+        <li><strong>Microphone (<code>RECORD_AUDIO</code>, Optional):</strong> Requested only when you record audio during a CameraX video walkthrough or dictate voice notes. Audio is used solely for your jobsite walkthrough and transcription workflow.</li>
+        <li><strong>Photo Selection (Zero-Permission Photo Picker):</strong> When attaching existing photos, ScopeCraft uses the Android system Photo Picker, which grants access only to the specific images you select without requiring broad storage permissions.</li>
+        <li><strong>Network Access (<code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code>):</strong> Used to detect connectivity, run cloud AI features when requested, sync pending offline walkthroughs via WorkManager, and verify Google Play Billing purchases.</li>
+        <li><strong>Exporting &amp; Sharing:</strong> Generating a PDF proposal, opening an SMS draft, or sharing the app uses standard Android system sharing intents initiated solely by you.</li>
+      </ul>
+    </div>
+
+    <h2>4. In-App Purchases &amp; Optional Support Links</h2>
+    <ul>
+      <li><strong>Google Play Billing:</strong> Optional ScopeCraft Pro subscriptions, AI credit packs, and one-time supporter tips inside the app are processed exclusively by Google Play Billing. We do not collect or store your payment card numbers or billing credentials. Google Play's privacy policy applies to payment processing: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">https://policies.google.com/privacy</a>.</li>
+      <li><strong>Optional External Tip Links (PayPal &amp; Ko-fi):</strong> If you choose to support indie development via PayPal or Ko-fi, QR codes are generated locally on-device with no third-party network call. Opening a PayPal or Ko-fi link launches your device browser or respective app, where the external service's own privacy policy governs your transaction.</li>
+    </ul>
+
+    <h2>5. Advertising, Analytics &amp; Data Sharing</h2>
+    <ul>
+      <li>ScopeCraft does <strong>not</strong> display third-party advertisements and does <strong>not</strong> include advertising SDKs.</li>
+      <li>We do <strong>not</strong> sell, rent, or trade your personal information, client records, or pricing data.</li>
+      <li>We do <strong>not</strong> access your device contacts, call logs, background location, or SMS inbox.</li>
+    </ul>
+
+    <h2>6. Data Retention &amp; Deletion</h2>
+    <p>
+      Because your quotes, walkthroughs, contractor profile, price book, local event logs, and optional API key are stored locally on your device, you control retention directly:
+    </p>
+    <ul>
+      <li>You can delete individual quotes or clear Quote Scope Advisor history inside the app at any time.</li>
+      <li>You can clear your saved BYOK API key or reset custom SKU prices in the Price Book &amp; Settings screen.</li>
+      <li>Clearing the app's storage in Android Settings or uninstalling ScopeCraft permanently deletes all locally stored app data from your device.</li>
+    </ul>
+
+    <h2>7. Children's Privacy</h2>
+    <p>
+      ScopeCraft is a professional business estimating tool intended for contractors and adults. It is not directed to children under the age of 13 (or the applicable age of digital consent in your jurisdiction), and we do not knowingly collect personal information from children.
+    </p>
+
+    <h2>8. Security</h2>
+    <p>
+      Network requests to Firebase AI Logic, Gemini API endpoints, and Google Play Billing are encrypted in transit using HTTPS/TLS. Locally stored data is protected by Android's application sandbox. Please protect your device with a screen lock to safeguard client details stored in your quotes.
+    </p>
+
+    <h2>9. Changes to This Privacy Policy</h2>
+    <p>
+      We may update this Privacy Policy from time to time to reflect improvements to the app or legal requirements. Any updates will be posted on this page with an updated effective date.
+    </p>
+
+    <h2>10. Contact Us</h2>
+    <p>
+      If you have questions or requests regarding this Privacy Policy or how ScopeCraft handles your information, please contact us at:
+      <a href="mailto:privacy@soloprono.com">privacy@soloprono.com</a>.
+    </p>
+
+    <footer>
+      &copy; 2026 SoloProno / ScopeCraft. All rights reserved.
+    </footer>
+  </main>
+</body>
+</html>
