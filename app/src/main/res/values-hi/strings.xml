@@ -668,4 +668,16 @@
     <string name="event_prompt">प्रॉम्प्ट गतिविधि</string>
     <string name="event_support">सपोर्ट गतिविधि</string>
     <string name="event_milestone">मील का पत्थर पूरा हुआ</string>
+
+    <!-- Google Play In-App Updates -->
+    <string name="in_app_update_available_title">अपडेट उपलब्ध है</string>
+    <string name="in_app_update_available_desc">Google Play पर एक नया संस्करण तैयार है।</string>
+    <string name="in_app_update_btn_update">अभी अपडेट करें</string>
+    <string name="in_app_update_downloading">अपडेट डाउनलोड हो रहा है…</string>
+    <string name="in_app_update_downloading_progress">अपडेट डाउनलोड हो रहा है (%1$d%%)…</string>
+    <string name="in_app_update_ready_title">अपडेट इंस्टॉल के लिए तैयार है</string>
+    <string name="in_app_update_ready_desc">अपडेट पूरा करने के लिए ऐप को पुनः प्रारंभ करें।</string>
+    <string name="in_app_update_btn_restart">रीस्टार्ट करें</string>
+    <string name="in_app_update_btn_dismiss">खारिज करें</string>
+    <string name="in_app_update_installing">अपडेट इंस्टॉल हो रहा है…</string>
 </resources>

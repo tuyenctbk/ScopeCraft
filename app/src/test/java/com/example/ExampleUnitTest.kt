@@ -448,7 +448,7 @@ class ExampleUnitTest {
                 scope = dsScope,
                 clockMs = { fakeClockMs }
             )
-            val runtime = com.example.engagement.SuggestionRuntimeContext(currentVersionCode = 1)
+            val runtime = com.example.engagement.SuggestionRuntimeContext()
 
             // Day 0: first launch & first quote should never prompt
             manager.recordAppLaunchSuspend()

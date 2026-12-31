@@ -1,5 +1,9 @@
 package com.example
 
+import androidx.activity.result.contract.ActivityResultContracts
+import com.example.update.InAppUpdateController
+import com.example.update.InAppUpdateHost
+
 import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -104,11 +108,23 @@ import com.example.util.configureAppCheck
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private lateinit var inAppUpdateController: InAppUpdateController
+
+    private val inAppUpdateLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        inAppUpdateController.handleActivityResult(result.resultCode)
+    }
+
     private lateinit var viewModel: ScopeCraftViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        inAppUpdateController = InAppUpdateController(this).also {
+            it.attach(inAppUpdateLauncher)
+        }
+        inAppUpdateController.checkForUpdates(manual = false, autoLaunchFlow = true)
         // STEP 1: Mandatory App Check setup with launch intent before UI, ViewModels, or Firebase ops
         configureAppCheck(this, intent)
 
@@ -127,6 +143,8 @@ class MainActivity : ComponentActivity() {
         )[ScopeCraftViewModel::class.java]
 
         setContent {
+            InAppUpdateHost(controller = inAppUpdateController) {
+
             val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
             val view = LocalView.current
             if (!view.isInEditMode) {
@@ -143,14 +161,32 @@ class MainActivity : ComponentActivity() {
                     isDarkTheme = isDarkTheme
                 )
             }
+        
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
+        if (::inAppUpdateController.isInitialized) inAppUpdateController.resumeStalledUpdateIfNeeded()
         if (::viewModel.isInitialized) {
             viewModel.refreshBillingOnResume()
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (::inAppUpdateController.isInitialized) inAppUpdateController.onStart()
+    }
+
+    override fun onStop() {
+        if (::inAppUpdateController.isInitialized) inAppUpdateController.onStop()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (::inAppUpdateController.isInitialized) inAppUpdateController.onDestroy()
+        super.onDestroy()
     }
 }
 
